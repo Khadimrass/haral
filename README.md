@@ -83,4 +83,4 @@ La couverture dépend des récepteurs bénévoles d'OpenSky : un avion peut disp
 
 ## Crédits
 
-Positions : The OpenSky Network. Météo : aviationweather.gov (NOAA). Aéroports et pistes : OurAirports. Côtes : Natural Earth. Logo : [ATTRIBUTION FLATICON].
+Positions : The OpenSky Network. Météo : aviationweather.gov (NOAA). Aéroports et pistes : OurAirports. Côtes : Natural Earth.

@@ -78,7 +78,6 @@ export default function Method() {
             </a>{" "}
             (domaine public).
           </li>
-          <li>Logo : [ATTRIBUTION FLATICON].</li>
         </ul>
       </Card>
     </main>
