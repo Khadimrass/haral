@@ -112,7 +112,14 @@ def live():
             raise HTTPException(502, f"OpenSky injoignable : {type(e).__name__}") from e
         return {"time": datetime.fromtimestamp(t, UTC).isoformat().replace("+00:00", "Z"), "aircraft": live_aircraft(_sky.raw)}
 
-    return cached("live", LIVE_SECONDS, fetch)
+    hit = _cache.get("live-error")
+    if hit and time.time() - hit[0] < 30:
+        raise hit[1]  # une panne récente : on ne relance pas OpenSky à chaque visite
+    try:
+        return cached("live", LIVE_SECONDS, fetch)
+    except HTTPException as e:
+        _cache["live-error"] = (time.time(), e)
+        raise
 
 
 @app.get("/api/events")

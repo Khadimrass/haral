@@ -15,18 +15,21 @@ def client(pg_url, monkeypatch):
     with db.connect(pg_url) as conn:
         db.migrate(conn)
         now = int(datetime.now(UTC).timestamp())
+        landed = {}
         for cs, shift in (("THY321", 3600), ("THY5EK", 7200), ("THY5UJ", 10800)):
             t = real_track(cs)
             base = t.points[0].t
             for p in t.points:
                 p.t = now - shift + (p.t - base)
-            db.save_flight(conn, analyse(t))
+            f = analyse(t)
+            landed[cs] = f.landed_at
+            db.save_flight(conn, f)
         db.save_metar(
             conn,
             [
                 {
                     "airport": "IST",
-                    "obs_time": now - 3600,
+                    "obs_time": landed["THY321"],
                     "wind_dir": 180,
                     "wind_kt": 10,
                     "gust_kt": None,
