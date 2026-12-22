@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/sora/700.css";
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/600.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+
+/* Couleurs tirées du logo : ardoise du bâtiment, orange du couchant, bleu des vitres */
+@theme {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: "Sora", "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink: #262b3d;
+  --color-slate: #4b526a;
+  --color-night: #2e3347;
+  --color-sky: #f1f6ff;
+  --color-line: #c7cdde;
+  --color-rule: #dfe5f2;
+  --color-gold: #e8a354;
+  --color-hold: #d9622b;
+  --color-hold-dark: #b8481a;
+  --color-turn: #427de1;
+  --color-turn-dark: #2f66c4;
+  --color-goaround: #6b4fa8;
+  --color-sea: #d3e4f7;
+  --color-land: #f5ebdd;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-sky);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: var(--color-ink);
+  }
+  a:hover {
+    color: var(--color-hold-dark);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
