@@ -120,6 +120,10 @@ class Collector:
                 self.status["errors"] += 1
                 self.status["last_error"] = f"OpenSky : {e}"
                 print(f"erreur OpenSky : {e}", flush=True)
+            if self.status["polls"] == 1:
+                print(
+                    f"premier relevé : {len(self.tracks)} avions dans la zone, crédits OpenSky restants : {self.sky.remaining}", flush=True
+                )
             if self.clock() - self.last_metar >= METAR_SECONDS:
                 self.fetch_metar()
             if self.clock() - last_flush >= FLUSH_SECONDS:
@@ -131,6 +135,10 @@ class Collector:
                 )
             self.sleep(max(0, interval - (self.clock() - tick)))
         self.flush(final=True)
+        print(
+            f"fin : {self.status['polls']} relevés, {self.status['errors']} erreurs, {self.status['flights']} arrivées, {self.status['events']} événements",
+            flush=True,
+        )
 
 
 def main() -> None:
