@@ -1,0 +1,264 @@
+"""Détection des attentes, des tours supplémentaires et des remises des gaz.
+
+Une trajectoire est analysée quand le vol est terminé : l'avion s'est posé, ou n'a plus été vu
+depuis plusieurs minutes. Seuls les vols qui se posent à IST ou à SAW sont gardés.
+
+Les règles, volontairement simples et lisibles :
+
+- Boucle : le cap (calculé à partir des positions, pas celui que l'avion déclare) tourne de
+  330° ou plus, dans le même sens, en 15 minutes au plus, sous 7 000 m et à moins de 120 km
+  de l'aéroport d'arrivée. Les boucles comptées ne se chevauchent pas.
+- Attente : deux boucles ou plus. Tour supplémentaire : une seule boucle.
+- Remise des gaz : à moins de 20 km de l'aéroport, l'avion descend sous 800 m au-dessus
+  de la piste, puis remonte d'au moins 400 m avant de se poser. Les virages qui suivent
+  (le circuit pour revenir) ne comptent pas comme des boucles.
+
+Les altitudes passent d'abord par un filtre médian sur trois points : OpenSky renvoie
+parfois une altitude isolée aberrante (1 250 m, 3 080 m, 1 250 m).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .geo import AIRPORTS, Airport, bearing, km, landing_runway, nearest_airport, turn
+
+LOOP_DEGREES = 330
+LOOP_SECONDS = 15 * 60
+LOOP_MAX_ALT_M = 7000
+ZONE_KM = 120
+MIN_STEP_KM = 0.4  # pas minimal entre deux positions pour calculer un cap
+GO_AROUND_KM = 20
+GO_AROUND_LOW_AGL_M = 800
+GO_AROUND_CLIMB_M = 400
+LANDED_KM = 6  # posé à moins de 6 km du point de référence de l'aéroport
+LOST_LOW_KM = 10  # perdu de vue bas et près de l'aéroport : compté comme posé
+LOST_LOW_AGL_M = 400
+
+
+@dataclass
+class Point:
+    t: int  # secondes Unix
+    lat: float
+    lon: float
+    alt: float | None  # altitude barométrique, mètres
+    ground: bool = False
+    speed: float | None = None  # m/s
+
+
+@dataclass
+class Track:
+    icao24: str
+    callsign: str = ""
+    points: list[Point] = field(default_factory=list)
+
+    def add(self, p: Point, callsign: str = "") -> bool:
+        """Ajoute une position si elle est nouvelle. Renvoie False pour une position répétée."""
+        if callsign:
+            self.callsign = callsign
+        if self.points:
+            last = self.points[-1]
+            if p.t <= last.t or (p.lat == last.lat and p.lon == last.lon and p.ground == last.ground):
+                return False
+        self.points.append(p)
+        return True
+
+    @property
+    def last_t(self) -> int:
+        return self.points[-1].t if self.points else 0
+
+
+@dataclass
+class Event:
+    kind: str  # attente | tour | remise_des_gaz
+    start: int
+    end: int
+    loops: int = 0
+    direction: str | None = None  # gauche | droite
+    alt_min: int | None = None
+    alt_max: int | None = None
+    lat: float | None = None
+    lon: float | None = None
+
+    @property
+    def minutes(self) -> float:
+        return round((self.end - self.start) / 60, 1)
+
+
+@dataclass
+class Flight:
+    icao24: str
+    callsign: str
+    airport: str
+    landed_at: int
+    runway: str | None
+    events: list[Event]
+    track: list[list[float]]  # [t, lat, lon, alt] de la phase d'arrivée, un point toutes les 20 s au plus
+
+    @property
+    def lost_minutes(self) -> float:
+        return round(sum(e.minutes for e in self.events), 1)
+
+
+def smooth_altitudes(points: list[Point]) -> list[float | None]:
+    """Filtre médian sur trois points ; garde None quand l'altitude manque."""
+    alts = [p.alt for p in points]
+    out: list[float | None] = []
+    for i, a in enumerate(alts):
+        if a is None:
+            out.append(None)
+            continue
+        window = [x for x in alts[max(0, i - 1) : i + 2] if x is not None]
+        out.append(sorted(window)[(len(window) - 1) // 2])
+    return out
+
+
+def arrival(points: list[Point]) -> tuple[Airport, int] | None:
+    """Aéroport et heure d'arrivée, ou None si le vol ne se pose ni à IST ni à SAW."""
+    for p in points:
+        if p.ground:
+            ap, d = nearest_airport(p.lat, p.lon)
+            if d <= LANDED_KM:
+                return ap, p.t
+    airborne = [p for p in points if not p.ground]
+    if not airborne:
+        return None
+    last = airborne[-1]
+    ap, d = nearest_airport(last.lat, last.lon)
+    if d <= LOST_LOW_KM and last.alt is not None and last.alt - ap.elevation_m <= LOST_LOW_AGL_M:
+        # Descend encore : la dernière altitude est plus basse que celle d'une minute avant.
+        before = [p for p in airborne if last.t - 120 <= p.t < last.t and p.alt is not None]
+        if not before or before[0].alt >= last.alt:
+            return ap, last.t
+    return None
+
+
+def go_around(points: list[Point], alts: list[float | None], ap: Airport) -> Event | None:
+    low_i = None
+    for i, (p, a) in enumerate(zip(points, alts, strict=True)):
+        if p.ground or a is None:
+            continue
+        near = km(p.lat, p.lon, ap.lat, ap.lon) <= GO_AROUND_KM
+        if near and a - ap.elevation_m <= GO_AROUND_LOW_AGL_M and (low_i is None or a < alts[low_i]):
+            low_i = i
+        if low_i is not None and a - alts[low_i] >= GO_AROUND_CLIMB_M:
+            low = points[low_i]
+            return Event(
+                "remise_des_gaz", start=low.t, end=points[-1].t, alt_min=round(alts[low_i]), alt_max=None, lat=low.lat, lon=low.lon
+            )
+    return None
+
+
+def headings(points: list[Point]) -> list[tuple[int, float, int]]:
+    """(temps, cap, indice du point) entre positions distantes d'au moins MIN_STEP_KM."""
+    out = []
+    anchor = None
+    for i, p in enumerate(points):
+        if anchor is None:
+            anchor = i
+            continue
+        a = points[anchor]
+        if km(a.lat, a.lon, p.lat, p.lon) >= MIN_STEP_KM:
+            out.append((p.t, bearing(a.lat, a.lon, p.lat, p.lon), i))
+            anchor = i
+    return out
+
+
+def loops(points: list[Point], alts: list[float | None], ap: Airport) -> list[Event]:
+    """Boucles qui ne se chevauchent pas, dans la phase d'arrivée."""
+    hs = headings(points)
+    found: list[Event] = []
+    i = 0
+    while i < len(hs) - 1:
+        total = 0.0
+        j = i + 1
+        hit = None
+        while j < len(hs) and hs[j][0] - hs[i][0] <= LOOP_SECONDS:
+            step = turn(hs[j - 1][1], hs[j][1])
+            # Un virage dans l'autre sens remet le compte à zéro : une boucle tourne toujours du même côté.
+            if total and step * total < 0 and abs(step) > 15:
+                break
+            total += step
+            if abs(total) >= LOOP_DEGREES:
+                hit = j
+                break
+            j += 1
+        if hit is None:
+            i += 1
+            continue
+        idx = range(hs[i][2], hs[hit][2] + 1)
+        seg = [points[k] for k in idx]
+        seg_alts = [alts[k] for k in idx if alts[k] is not None]
+        inside = all(km(p.lat, p.lon, ap.lat, ap.lon) <= ZONE_KM for p in seg)
+        if inside and seg_alts and max(seg_alts) <= LOOP_MAX_ALT_M:
+            found.append(
+                Event(
+                    "boucle",
+                    start=hs[i][0],
+                    end=hs[hit][0],
+                    loops=1,
+                    direction="droite" if total > 0 else "gauche",
+                    alt_min=round(min(seg_alts)),
+                    alt_max=round(max(seg_alts)),
+                    lat=round(sum(p.lat for p in seg) / len(seg), 4),
+                    lon=round(sum(p.lon for p in seg) / len(seg), 4),
+                )
+            )
+        i = hit
+    return found
+
+
+def merge_loops(found: list[Event]) -> Event | None:
+    if not found:
+        return None
+    n = len(found)
+    dirs = {e.direction for e in found}
+    return Event(
+        "attente" if n >= 2 else "tour",
+        start=found[0].start,
+        end=found[-1].end,
+        loops=n,
+        direction=dirs.pop() if len(dirs) == 1 else None,
+        alt_min=min(e.alt_min for e in found),
+        alt_max=max(e.alt_max for e in found),
+        lat=round(sum(e.lat for e in found) / n, 4),
+        lon=round(sum(e.lon for e in found) / n, 4),
+    )
+
+
+def thin(points: list[Point], alts: list[float | None], every: int = 20) -> list[list[float]]:
+    out, last = [], None
+    for p, a in zip(points, alts, strict=True):
+        if last is None or p.t - last >= every:
+            out.append([p.t, round(p.lat, 4), round(p.lon, 4), None if a is None else round(a)])
+            last = p.t
+    return out
+
+
+def analyse(track: Track) -> Flight | None:
+    """Analyse un vol terminé. None si ce n'est pas une arrivée à IST ou SAW."""
+    pts = sorted(track.points, key=lambda p: p.t)
+    found = arrival(pts)
+    if found is None:
+        return None
+    ap, landed_at = found
+    phase = [p for p in pts if p.t <= landed_at and not p.ground and km(p.lat, p.lon, ap.lat, ap.lon) <= ZONE_KM + 30]
+    if len(phase) < 5:
+        return None
+    alts = smooth_altitudes(phase)
+    events: list[Event] = []
+    ga = go_around(phase, alts, ap)
+    if ga:
+        ga.end = landed_at
+        events.append(ga)
+    before = [i for i, p in enumerate(phase) if ga is None or p.t < ga.start]
+    held = merge_loops(loops([phase[i] for i in before], [alts[i] for i in before], ap))
+    if held:
+        events.insert(0, held)
+    last = phase[-1]
+    prev = next((p for p in reversed(phase[:-1]) if km(p.lat, p.lon, last.lat, last.lon) >= MIN_STEP_KM), None)
+    runway = landing_runway(ap, last.lat, last.lon, bearing(prev.lat, prev.lon, last.lat, last.lon)) if prev else None
+    return Flight(track.icao24, track.callsign.strip(), ap.code, landed_at, runway, events, thin(phase, alts))
+
+
+__all__ = ["AIRPORTS", "Event", "Flight", "Point", "Track", "analyse"]
