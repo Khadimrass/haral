@@ -1,0 +1,129 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
+import { AltitudeChart } from "../components/AltitudeChart";
+import { Card, H2, Loading, Problem } from "../components/Layout";
+import { MapView } from "../components/Map";
+import { api, type EventPage as Ev } from "../lib/api";
+import { KIND, date, minutes, num, summary, time } from "../lib/format";
+import { boundsOf } from "../lib/map";
+
+function title(e: Ev): string {
+  const who = e.callsign || "Un vol";
+  if (e.kind === "remise_des_gaz") return `${who} a remis les gaz avant de se poser à ${e.airport}`;
+  if (e.kind === "tour") return `${who} a fait un tour de plus avant de se poser`;
+  return `${who} a tourné ${minutes(e.minutes)} avant de se poser`;
+}
+
+function why(e: Ev): string {
+  if (e.kind === "remise_des_gaz")
+    return `À moins de 20 km de l'aéroport, l'avion est descendu à ${e.alt_min != null ? `${num(e.alt_min)} m` : "basse altitude"}, puis il est remonté de plus de 400 m au lieu de se poser. Le circuit qui suit, pour revenir dans l'axe, ne compte pas comme une boucle.`;
+  const n = e.loops === 1 ? "une fois" : `${e.loops} fois de suite`;
+  return `Le cap de l'avion, calculé à partir de ses positions, a tourné de plus de 330° en moins de 15 minutes, ${n}, en vol, sous 7 000 m et à moins de 120 km de l'aéroport. ${e.loops >= 2 ? "Deux boucles ou plus : c'est une attente." : "Une seule boucle : c'est un tour supplémentaire."}`;
+}
+
+export default function EventPage() {
+  const { id = "" } = useParams();
+  const q = useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
+  const e = q.data;
+  return (
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-7 pb-12 md:px-12 md:pt-8">
+      <Link to="/" className="font-semibold">
+        Retour à la carte
+      </Link>
+      {q.isPending && <Loading text="Chargement de l'événement…" />}
+      {q.isError && <Problem error={q.error} />}
+      {e && <Detail e={e} />}
+    </main>
+  );
+}
+
+function Detail({ e }: { e: Ev }) {
+  const k = KIND[e.kind];
+  const track = e.track ?? [];
+  const start = Date.parse(e.start) / 1000;
+  const end = Date.parse(e.end) / 1000;
+  const bounds = boundsOf(track.map((q) => ({ lat: q[1], lon: q[2] })));
+  const first = track[0];
+  const last = track[track.length - 1];
+  const facts: [string, string][] = [
+    ["Vol", e.callsign || e.icao24],
+    ["Événement", k.label],
+    [e.kind === "remise_des_gaz" ? "Remise des gaz" : "En boucle", e.kind === "remise_des_gaz" ? time(e.start) : `${time(e.start)} → ${time(e.end)}`],
+    [e.kind === "remise_des_gaz" ? "Altitude la plus basse" : "Boucles", e.kind === "remise_des_gaz" ? (e.alt_min != null ? `${num(e.alt_min)} m` : "?") : `${e.loops}${e.direction ? `, vers la ${e.direction}` : ""}`],
+    ["Altitude", e.alt_min != null && e.alt_max != null ? `${num(e.alt_min)} à ${num(e.alt_max)} m` : e.alt_min != null ? `${num(e.alt_min)} m` : "?"],
+    ["Atterrissage", `${e.landed_at ? time(e.landed_at) : "?"}${e.runway ? `, piste ${e.runway}` : ""}`],
+  ];
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <p className="m-0 font-mono text-[13px] text-slate">
+          {date(e.start)}, aéroport {e.airport === "IST" ? "d'Istanbul (IST)" : "Sabiha Gökçen (SAW)"}
+        </p>
+        <h1 className="m-0 font-display text-[28px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">{title(e)}</h1>
+        <p className="m-0 text-[17px]">{summary(e)}</p>
+      </div>
+      <div className="flex flex-wrap items-start gap-6">
+        <section aria-label="Trajectoire" className="min-w-0 flex-[1_1_440px] overflow-hidden rounded-2xl border border-line md:max-w-[520px]">
+          {track.length > 1 ? (
+            <MapView
+              bounds={bounds}
+              height={560}
+              events={[{ ...e, track }]}
+              label={`Trajectoire de ${e.callsign || "l'avion"}`}
+              markers={[
+                { lat: first[1], lon: first[2], text: time(first[0]) },
+                { lat: last[1], lon: last[2], text: time(last[0]) },
+              ]}
+            />
+          ) : (
+            <p className="m-0 bg-white p-4">Trace indisponible.</p>
+          )}
+        </section>
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-rule bg-white p-5 lg:grid-cols-3">
+            {facts.map(([a, b]) => (
+              <div key={a} className="flex flex-col gap-0.5">
+                <dt className="text-[14px] text-slate">{a}</dt>
+                <dd className="m-0 font-mono text-[16px] font-semibold md:text-[18px]">{b}</dd>
+              </div>
+            ))}
+          </dl>
+          {track.length > 1 && (
+            <Card>
+              <H2>Altitude selon la distance parcourue</H2>
+              <AltitudeChart track={track} start={start} end={end} color={k.color} />
+              <p className="m-0 text-[14px] text-slate">Altitude barométrique en mètres. En couleur : la partie de l'événement.</p>
+            </Card>
+          )}
+          <Card>
+            <H2>Pourquoi c'est {e.kind === "attente" ? "une attente" : e.kind === "tour" ? "un tour supplémentaire" : "une remise des gaz"}</H2>
+            <p className="m-0 text-[16px] leading-relaxed">{why(e)}</p>
+          </Card>
+          {e.metar && (
+            <Card>
+              <H2>Météo à {e.airport} à {time(e.metar.obs_time)}</H2>
+              <p className="m-0 text-[16px] leading-relaxed">
+                {e.metar.wind_kt != null ? `Vent ${e.metar.wind_dir != null ? `du ${e.metar.wind_dir}°` : "variable"} à ${e.metar.wind_kt} kt` : "Vent inconnu"}
+                {e.metar.gust_kt ? `, rafales à ${e.metar.gust_kt} kt` : ""}
+                {e.metar.crosswind_kt != null ? ` (${e.metar.crosswind_kt} kt de travers sur la piste la mieux orientée)` : ""}.
+                {e.metar.visibility_m != null ? ` Visibilité ${e.metar.visibility_m >= 10000 ? "de 10 km ou plus" : `de ${num(e.metar.visibility_m)} m`}.` : ""}
+                {e.metar.thunder ? " Orage signalé." : ""}
+              </p>
+              <p className="m-0 font-mono text-[13px] break-words text-slate">{e.metar.raw}</p>
+            </Card>
+          )}
+          {e.other_events.length > 0 && (
+            <p className="m-0 text-[15px]">
+              Même vol :{" "}
+              {e.other_events.map((o) => (
+                <Link key={o.id} to={`/evenement/${o.id}`} className="mr-3">
+                  {KIND[o.kind].label.toLowerCase()} à {time(o.start)}
+                </Link>
+              ))}
+            </p>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
