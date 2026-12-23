@@ -1,0 +1,20 @@
+name: Captures
+
+# Captures d'écran du site en ligne (téléchargeables depuis le passage du workflow).
+on:
+  workflow_dispatch:
+
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python scripts/captures.py https://haral.onrender.com captures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: captures/*.png
