@@ -1,8 +1,12 @@
 name: Captures
 
-# Captures d'écran du site en ligne (téléchargeables depuis le passage du workflow).
+# Captures d'écran du site en ligne, déposées sur la branche « captures » pour être relues
+# avant d'être ajoutées au README.
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   captures:
@@ -14,7 +18,12 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: python scripts/captures.py https://haral.onrender.com captures
-      - uses: actions/upload-artifact@v4
-        with:
-          name: captures
-          path: captures/*.png
+      - name: Déposer sur la branche captures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan captures
+          git rm -rq --cached .
+          git add captures/*.png
+          git commit -qm "Captures du $(date -u +%F)"
+          git push -f origin captures
