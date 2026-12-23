@@ -4,6 +4,14 @@ Avant d'atterrir, un avion doit parfois attendre son tour en décrivant des bouc
 
 **En ligne : https://haral.onrender.com** (offre gratuite de Render : le premier chargement peut prendre une minute.)
 
+![La carte : avions en vol et événements des dernières 24 heures](docs/carte.png)
+
+| Fiche d'un événement | Statistiques | Sur téléphone |
+|---|---|---|
+| ![Trajectoire, altitude et météo d'un tour supplémentaire](docs/fiche.png) | ![Attentes par heure, minutes perdues, plus longues attentes](docs/statistiques.png) | ![Version mobile](docs/mobile.png) |
+
+Captures du site en ligne le 23 décembre 2026, après la première nuit de collecte.
+
 ## Ce que fait le projet
 
 - **Collecte continue.** Toutes les 30 secondes, la position de chaque avion dans un cadre de 2,2° × 3° autour d'Istanbul, via l'API d'[OpenSky Network](https://opensky-network.org) (ADS-B). La collecte tourne dans GitHub Actions, par tranches de 5 heures relancées chaque heure.
