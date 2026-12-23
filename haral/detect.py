@@ -32,8 +32,11 @@ GO_AROUND_KM = 20
 GO_AROUND_LOW_AGL_M = 800
 GO_AROUND_CLIMB_M = 400
 LANDED_KM = 6  # posé à moins de 6 km du point de référence de l'aéroport
-LOST_LOW_KM = 10  # perdu de vue bas et près de l'aéroport : compté comme posé
-LOST_LOW_AGL_M = 400
+# Perdu de vue en descente, bas, près de l'aéroport et en se dirigeant vers lui : compté comme posé.
+# Les récepteurs d'OpenSky voient mal les derniers centaines de mètres, surtout autour de SAW.
+LOST_LOW_KM = 25
+LOST_LOW_AGL_M = 1200
+LOST_LOW_HEADING = 60  # écart maximal entre la route de l'avion et la direction de l'aéroport
 
 
 @dataclass
@@ -125,12 +128,17 @@ def arrival(points: list[Point]) -> tuple[Airport, int] | None:
         return None
     last = airborne[-1]
     ap, d = nearest_airport(last.lat, last.lon)
-    if d <= LOST_LOW_KM and last.alt is not None and last.alt - ap.elevation_m <= LOST_LOW_AGL_M:
-        # Descend encore : la dernière altitude est plus basse que celle d'une minute avant.
-        before = [p for p in airborne if last.t - 120 <= p.t < last.t and p.alt is not None]
-        if not before or before[0].alt >= last.alt:
-            return ap, last.t
-    return None
+    if d > LOST_LOW_KM or last.alt is None or last.alt - ap.elevation_m > LOST_LOW_AGL_M:
+        return None
+    before = [p for p in airborne if last.t - 180 <= p.t < last.t and p.alt is not None]
+    if not before or before[0].alt <= last.alt:
+        return None  # ne descend pas : décollage ou palier
+    ref = next((p for p in reversed(airborne[:-1]) if km(p.lat, p.lon, last.lat, last.lon) >= MIN_STEP_KM), None)
+    if d > 3 and ref is not None:
+        route = bearing(ref.lat, ref.lon, last.lat, last.lon)
+        if abs(turn(route, bearing(last.lat, last.lon, ap.lat, ap.lon))) > LOST_LOW_HEADING:
+            return None  # s'éloigne de l'aéroport
+    return ap, last.t
 
 
 def go_around(points: list[Point], alts: list[float | None], ap: Airport) -> Event | None:

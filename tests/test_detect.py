@@ -61,3 +61,31 @@ def test_runway_side_from_heading():
     assert landing_runway(ist, 41.322, 28.727, 179) == "17L"
     assert landing_runway(ist, 41.20, 28.725, 358) == "35L"
     assert landing_runway(AIRPORTS["SAW"], 40.88, 29.28, 60) in ("06L", "06R")
+
+
+def test_arrival_lost_low_near_saw_counts():
+    # Approche construite à la main : vers SAW par l'ouest, perdue de vue à 1 000 m, 12 km avant la piste.
+    saw = AIRPORTS["SAW"]
+    t = Track("abc123", "PGT42")
+    for i in range(30):
+        f = i / 29
+        t.add(Point(T0 + 20 * i, 40.80 + 0.03 * f, 28.90 + 0.27 * f, 3000 - 1900 * f))
+    f = analyse(t)
+    assert f is not None and f.airport == "SAW"
+    assert f.landed_at == t.last_t
+    assert saw.code == "SAW"
+
+
+def test_departure_climbing_out_of_saw_is_ignored():
+    t = Track("abc124", "PGT43")
+    for i in range(30):
+        t.add(Point(T0 + 20 * i, 40.90 - 0.01 * i, 29.30 - 0.01 * i, 300 + 120 * i))
+    assert analyse(t) is None
+
+
+def test_low_and_descending_but_heading_away_is_ignored():
+    # Descend, mais s'éloigne de SAW vers le sud-est (approche d'un autre terrain).
+    t = Track("abc125", "TEST2")
+    for i in range(30):
+        t.add(Point(T0 + 20 * i, 40.85 - 0.004 * i, 29.35 + 0.006 * i, 2500 - 50 * i))
+    assert analyse(t) is None
