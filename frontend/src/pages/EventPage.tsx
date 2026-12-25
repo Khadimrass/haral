@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { AltitudeChart } from "../components/AltitudeChart";
-import { Card, H2, Loading, Problem } from "../components/Layout";
+import { BoneCard, Card, H2, Loading, Problem } from "../components/Layout";
 import { MapView } from "../components/Map";
 import { api, type EventItem, type EventPage as Ev } from "../lib/api";
 import { KIND, date, minutes, num, summary, time } from "../lib/format";
@@ -35,11 +35,22 @@ export default function EventPage() {
   });
   const e = q.data;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
-      <Link to="/" className="inline-flex min-h-11 items-center self-start font-semibold">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
+      <Link to="/" className="act inline-flex min-h-12 items-center gap-2 self-start rounded-xl border-[1.5px] border-line bg-white px-5.25 font-semibold no-underline hover:border-ink hover:text-ink">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
         Retour à la carte
       </Link>
-      {q.isPending && <Loading text="Chargement de l'événement…" />}
+      {q.isPending && (
+        <Loading text="Chargement de l'événement…">
+          <span className="bone" style={{ width: "62%", height: 34 }} />
+          <div className="grid gap-5.25 md:grid-cols-[minmax(0,13fr)_minmax(0,21fr)]">
+            <span className="bone" style={{ minHeight: 377 }} />
+            <BoneCard lines={4} tall={144} />
+          </div>
+        </Loading>
+      )}
       {q.isError && <Problem error={q.error} onRetry={() => q.refetch()} />}
       {e && <Detail e={e} />}
     </main>
@@ -71,11 +82,12 @@ function Detail({ e }: { e: Ev }) {
         <h1 className="m-0 font-display text-[28px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">{title(e)}</h1>
         <p className="m-0 text-[17px]">{summary(e)}</p>
       </div>
-      <div className="flex flex-wrap items-start gap-6">
-        <section aria-label="Trajectoire" className="min-w-0 flex-[1_1_440px] overflow-hidden rounded-2xl border border-line md:max-w-[520px]">
+      <div className="grid items-start gap-5.25 md:grid-cols-[minmax(0,13fr)_minmax(0,21fr)]">
+        <section aria-label="Trajectoire" className="overflow-hidden rounded-2xl border border-line md:sticky md:top-3.25">
           {track.length > 1 ? (
             <MapView
               bounds={bounds}
+              draw
               height={560}
               events={[{ ...e, track }]}
               label={`Trajectoire de ${e.callsign || "l'avion"}`}
@@ -85,13 +97,13 @@ function Detail({ e }: { e: Ev }) {
               ]}
             />
           ) : (
-            <p className="m-0 bg-white p-4">Trace indisponible.</p>
+            <p className="m-0 bg-white p-5.25">Trace indisponible.</p>
           )}
         </section>
-        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
-          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-rule bg-white p-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-3.25">
+          <dl className="m-0 grid grid-cols-2 gap-x-5.25 gap-y-3.25 rounded-2xl border border-rule bg-white p-5.25 lg:grid-cols-3">
             {facts.map(([a, b]) => (
-              <div key={a} className="flex flex-col gap-0.5">
+              <div key={a} className="flex flex-col gap-0.75">
                 <dt className="text-[14px] text-slate">{a}</dt>
                 <dd className="m-0 font-mono text-[16px] font-semibold md:text-[18px]">{b}</dd>
               </div>
@@ -125,7 +137,7 @@ function Detail({ e }: { e: Ev }) {
             <p className="m-0 text-[15px]">
               Même vol :{" "}
               {e.other_events.map((o) => (
-                <Link key={o.id} to={`/evenement/${o.id}`} className="mr-3">
+                <Link key={o.id} to={`/evenement/${o.id}`} className="mr-3.25">
                   {KIND[o.kind].label.toLowerCase()} à {time(o.start)}
                 </Link>
               ))}

@@ -1,16 +1,18 @@
 import { Link, NavLink } from "react-router-dom";
+import { usePhase } from "../lib/usePhase";
+import { ActionButton } from "./ActionButton";
 
 export function Header() {
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-4 py-3 font-semibold no-underline ${isActive ? "bg-gold text-ink hover:text-ink" : "text-white hover:bg-white/10 hover:text-white"}`;
+    `act inline-flex min-h-12 items-center rounded-lg px-3.25 font-semibold md:px-5.25 no-underline ${isActive ? "bg-gold text-ink hover:text-ink" : "text-white hover:bg-white/10 hover:text-white"}`;
   return (
     <header className="bg-night">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 md:px-12 md:py-4">
-        <Link to="/" className="flex items-center gap-3 no-underline" aria-label="Haral, accueil">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-8.5 gap-y-3.25 px-5.25 py-3.25 md:px-13.75 md:py-3.25">
+        <Link to="/" className="flex items-center gap-3.25 no-underline" aria-label="Haral, accueil">
           <img src="/haral.png" alt="" width={46} height={46} className="size-10 md:size-[46px]" />
           <span className="font-display text-[22px] font-bold tracking-[0.06em] text-white md:text-[26px]">HARAL</span>
         </Link>
-        <nav aria-label="Navigation" className="order-last flex w-full gap-1 text-[15px] sm:order-none sm:w-auto md:text-base">
+        <nav aria-label="Navigation" className="order-last flex w-full gap-1.25 text-[15px] sm:order-none sm:w-auto md:text-base">
           <NavLink to="/" end className={link}>
             En direct
           </NavLink>
@@ -30,7 +32,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-[14px] text-slate md:px-12">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-5.25 gap-y-2 px-5.25 py-5.25 text-[14px] text-slate md:px-13.75">
         <p className="m-0">
           Positions :{" "}
           <a href="https://opensky-network.org" target="_blank" rel="noreferrer">
@@ -44,30 +46,57 @@ export function Footer() {
   );
 }
 
-export function Loading({ text }: { text: string }) {
+/** La forme du contenu à venir, le temps que le serveur réponde. `text` est lu par les lecteurs d'écran. */
+export function Loading({ text, children }: { text: string; children: React.ReactNode }) {
   return (
-    <p role="status" className="m-0 flex items-center gap-3 text-slate">
-      <span className="inline-block size-4 animate-spin rounded-full border-2 border-ink border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-      {text}
-    </p>
+    <>
+      <p role="status" className="sr-only">
+        {text}
+      </p>
+      <div aria-hidden="true" className="contents">
+        {children}
+      </div>
+    </>
   );
 }
 
-export function Problem({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** Une silhouette de carte : quelques lignes grises. */
+export function BoneCard({ lines = 3, tall }: { lines?: number; tall?: number }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-white p-4 text-[15px]">
+    <div className="flex flex-col gap-3.25 rounded-2xl border border-rule bg-white p-5.25">
+      <span className="bone" style={{ width: "42%", height: 21 }} />
+      {tall && <span className="bone" style={{ height: tall }} />}
+      {Array.from({ length: lines }, (_, i) => (
+        <span key={i} className="bone" style={{ width: `${89 - i * 13}%`, height: 13 }} />
+      ))}
+    </div>
+  );
+}
+
+/** Une erreur, et un bouton qui dit s'il a réussi. */
+export function Problem({ error, onRetry }: { error: unknown; onRetry?: () => Promise<{ isError: boolean }> }) {
+  const [phase, run] = usePhase();
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-x-3.25 gap-y-2 rounded-xl border border-line bg-white p-5.25 text-[15px]">
       <p className="m-0 min-w-0 flex-1">{error instanceof Error ? error.message : "Erreur inconnue"}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer rounded-lg border-0 bg-night px-4 font-semibold text-white">
+        <ActionButton
+          type="button"
+          phase={phase}
+          busy="Nouvel essai…"
+          done="C'est bon"
+          onClick={() => void run(async () => !(await onRetry()).isError)}
+          className="min-h-12 cursor-pointer rounded-xl border-0 bg-night px-5.25 font-semibold text-white"
+        >
           Réessayer
-        </button>
+        </ActionButton>
       )}
     </div>
   );
 }
 
 export const Card = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <section className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-rule bg-white p-6 ${className}`}>{children}</section>
+  <section className={`flex min-w-0 flex-col gap-3.25 rounded-2xl border border-rule bg-white p-5.25 ${className}`}>{children}</section>
 );
 
 export const H2 = ({ children, id }: { children: React.ReactNode; id?: string }) => (

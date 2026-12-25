@@ -7,7 +7,7 @@ export default function Method() {
   const h = useQuery({ queryKey: ["health"], queryFn: api.health });
   const c = h.data?.collector;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
+    <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
       <h1 className="m-0 font-display text-[30px] font-bold tracking-[-0.02em] md:text-[40px]">Méthode et sources</h1>
       <Card>
         <H2>La collecte</H2>
@@ -24,7 +24,7 @@ export default function Method() {
       </Card>
       <Card>
         <H2>Les règles de détection</H2>
-        <ul className="m-0 flex flex-col gap-2 pl-6 text-[16px] leading-relaxed">
+        <ul className="m-0 flex flex-col gap-2 pl-5.25 text-[16px] leading-relaxed">
           <li>
             <strong>Boucle</strong> : le cap de l'avion, calculé à partir de ses positions, tourne de 330° ou plus dans le même sens en 15 minutes au plus, sous 7 000 m et à
             moins de 120 km de l'aéroport d'arrivée.
@@ -49,7 +49,7 @@ export default function Method() {
       </Card>
       <Card>
         <H2>Sources</H2>
-        <ul className="m-0 flex flex-col gap-2 pl-6 text-[16px]">
+        <ul className="m-0 flex flex-col gap-2 pl-5.25 text-[16px]">
           <li>
             Positions :{" "}
             <a href="https://opensky-network.org" target="_blank" rel="noreferrer">

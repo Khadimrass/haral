@@ -9,12 +9,15 @@ type Props = {
   events?: EventItem[];
   aircraft?: Aircraft[];
   label: string;
+  /** L'événement à mettre en avant : les autres traces et les avions s'effacent */
   highlight?: number;
+  /** Dessine la trace dans le sens du vol, une fois */
+  draw?: boolean;
   markers?: { lat: number; lon: number; text: string }[];
 };
 
 /** Carte SVG : mer, terres, pistes, traces des événements et avions en vol. */
-export function MapView({ bounds, height, events = [], aircraft = [], label, highlight, markers = [] }: Props) {
+export function MapView({ bounds, height, events = [], aircraft = [], label, highlight, draw = false, markers = [] }: Props) {
   const { p, width, kmPx } = useMemo(() => projector(bounds, height), [bounds, height]);
   const landD = useMemo(() => landPath(p), [p]);
   const rwD = useMemo(() => runwayPath(p), [p]);
@@ -41,22 +44,26 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
             strokeWidth={highlight === e.id ? 4 : e.kind === "attente" ? 3 : 2.2}
             strokeDasharray={e.kind === "tour" ? "7 4" : undefined}
             strokeLinejoin="round"
-            opacity={highlight === undefined || highlight === e.id ? 1 : 0.35}
+            pathLength={draw && e.kind !== "tour" ? 1 : undefined}
+            className={draw && e.kind !== "tour" ? "flown" : "trace"}
+            opacity={highlight === undefined || highlight === e.id ? 1 : 0.13}
           >
             <title>{`${e.callsign || "Vol"} : ${KIND[e.kind].label.toLowerCase()} à ${time(e.start)}`}</title>
           </polyline>
         ) : null,
       )}
-      {aircraft.map((a) => {
-        const [x, y] = p(a.lat, a.lon);
-        if (x < 0 || y < 0 || x > width || y > height) return null;
-        return (
-          <g key={a.icao24} transform={`translate(${x} ${y}) rotate(${a.heading ?? 0})`}>
-            <path d="M0 -7 L5 6 L0 3 L-5 6 Z" fill="#262B3D" />
-            <title>{`${a.callsign || a.icao24}${a.alt != null ? `, ${a.alt.toLocaleString("fr-FR")} m` : ""}`}</title>
-          </g>
-        );
-      })}
+      <g className="planes" opacity={highlight === undefined ? 1 : 0.21}>
+        {aircraft.map((a) => {
+          const [x, y] = p(a.lat, a.lon);
+          if (x < 0 || y < 0 || x > width || y > height) return null;
+          return (
+            <g key={a.icao24} transform={`translate(${x} ${y}) rotate(${a.heading ?? 0})`}>
+              <path d="M0 -7 L5 6 L0 3 L-5 6 Z" fill="#262B3D" />
+              <title>{`${a.callsign || a.icao24}${a.alt != null ? `, ${a.alt.toLocaleString("fr-FR")} m` : ""}`}</title>
+            </g>
+          );
+        })}
+      </g>
       {markers.map((m) => {
         const [x, y] = p(m.lat, m.lon);
         return (
@@ -80,7 +87,7 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
 
 export function Legend({ live = true }: { live?: boolean }) {
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-[14px]">
+    <ul className="m-0 flex list-none flex-wrap gap-x-3.25 gap-y-2 p-0 text-[14px]">
       <li className="flex items-center gap-2">
         <span className="h-1 w-6 bg-hold" />
         Attente

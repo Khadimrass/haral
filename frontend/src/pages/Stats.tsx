@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Card, H2, Loading, Problem } from "../components/Layout";
+import { BoneCard, Card, H2, Loading, Problem } from "../components/Layout";
 import { api, type Stats as S } from "../lib/api";
 import { count, date, minutes, num, num1, shortDate, time } from "../lib/format";
 
@@ -12,28 +12,36 @@ export default function Stats() {
   const q = useQuery({ queryKey: ["stats", days], queryFn: () => api.stats(days), placeholderData: keepPreviousData });
   const s = q.data;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
       <div className="flex flex-col gap-2">
         <h1 className="masked m-0 font-display text-[30px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">Quand et pourquoi les avions attendent</h1>
         <p className="m-0 max-w-[760px] text-[17px] leading-relaxed">Les événements détectés, croisés avec la météo de l'aéroport et le nombre d'arrivées.</p>
       </div>
-      <div role="group" aria-label="Période" className="flex flex-wrap gap-2 text-[15px] font-semibold">
+      <div role="group" aria-label="Période" className="inline-flex self-start rounded-xl border border-line bg-white p-1.25 text-[15px] font-semibold">
         {PERIODS.map((d) => (
           <button
             key={d}
             type="button"
             aria-pressed={days === d}
             onClick={() => setDays(d)}
-            className={`min-h-11 cursor-pointer rounded-full px-4 ${days === d ? "border-0 bg-night text-white" : "border border-line bg-white text-ink"}`}
+            className={`act min-h-11 cursor-pointer rounded-lg border-0 px-5.25 ${days === d ? "bg-night text-white" : "bg-transparent text-slate hover:text-ink"}`}
           >
             {d} derniers jours
           </button>
         ))}
       </div>
-      {q.isPending && <Loading text="Calcul des statistiques…" />}
+      {q.isPending && (
+        <Loading text="Calcul des statistiques…">
+          <div className="grid gap-5.25 lg:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <BoneCard key={i} lines={2} tall={144} />
+            ))}
+          </div>
+        </Loading>
+      )}
       {q.isError && <Problem error={q.error} onRetry={() => q.refetch()} />}
       {s && (
-        <div aria-busy={q.isPlaceholderData} className={`flex flex-col gap-6 transition-opacity ${q.isPlaceholderData ? "opacity-60" : ""}`}>
+        <div aria-busy={q.isPlaceholderData} className={`flex flex-col gap-5.25 transition-opacity ${q.isPlaceholderData ? "opacity-60" : ""}`}>
           <Body s={s} />
         </div>
       )}
@@ -49,7 +57,7 @@ function Body({ s }: { s: S }) {
         Depuis le {date(s.since)} : {num(s.arrivals)} {s.arrivals === 1 ? "arrivée suivie" : "arrivées suivies"} à IST et SAW, {count(totals.attente, "attente")},{" "}
         {count(totals.tour, "tour")} et {count(totals.remise_des_gaz, "remise_des_gaz")}.
       </p>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5.25 lg:grid-cols-2">
         <Card>
           <H2>Attentes et tours par heure de la journée</H2>
           <Hours s={s} />
@@ -72,7 +80,7 @@ function Body({ s }: { s: S }) {
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 rounded-xl border-2 border-dashed border-line p-6 text-center text-[15px] text-slate">{children}</p>;
+  return <p className="m-0 rounded-xl border-2 border-dashed border-line p-5.25 text-center text-[15px] text-slate">{children}</p>;
 }
 
 function Hours({ s }: { s: S }) {
@@ -105,7 +113,7 @@ function Hours({ s }: { s: S }) {
           max {max}
         </text>
       </svg>
-      <p className="m-0 flex gap-6 text-[14px]">
+      <p className="m-0 flex gap-5.25 text-[14px]">
         <span className="flex items-center gap-2">
           <span className="size-3 rounded-sm bg-hold" />
           IST
@@ -142,11 +150,11 @@ function Correlations({ s }: { s: S }) {
         <tbody>
           {s.correlations.map((c) => (
             <tr key={c.key}>
-              <th scope="row" className="border-b border-rule px-2 py-3 text-left font-medium">
+              <th scope="row" className="border-b border-rule px-2 py-3.25 text-left font-medium">
                 {c.label} <span className="font-normal text-slate">({c.hours_with} h)</span>
               </th>
-              <td className="border-b border-rule px-2 py-3 font-mono">{fmt(c.rate_with)}</td>
-              <td className="border-b border-rule px-2 py-3 font-mono">{fmt(c.rate_without)}</td>
+              <td className="border-b border-rule px-2 py-3.25 font-mono">{fmt(c.rate_with)}</td>
+              <td className="border-b border-rule px-2 py-3.25 font-mono">{fmt(c.rate_without)}</td>
             </tr>
           ))}
         </tbody>
@@ -166,7 +174,7 @@ function Days({ s }: { s: S }) {
       {s.days_list.map((d) => {
         const total = d.lost_minutes.IST + d.lost_minutes.SAW;
         return (
-          <li key={d.date} className="grid grid-cols-[56px_minmax(0,1fr)_72px] items-center gap-3 text-[14px]">
+          <li key={d.date} className="grid grid-cols-[56px_minmax(0,1fr)_72px] items-center gap-3.25 text-[14px]">
             <span className="font-mono">{shortDate(d.date + "T12:00:00Z")}</span>
             <span className="flex h-4 overflow-hidden rounded bg-rule" aria-hidden="true">
               <span className="bg-hold" style={{ width: `${(d.lost_minutes.IST / max) * 100}%` }} />
@@ -197,15 +205,15 @@ function Longest({ s }: { s: S }) {
         <tbody className="font-mono">
           {s.longest.map((e) => (
             <tr key={e.id}>
-              <td className="border-b border-rule px-2 py-3">
+              <td className="border-b border-rule px-2 py-3.25">
                 <Link to={`/evenement/${e.id}`}>{e.callsign || "?"}</Link>
               </td>
-              <td className="border-b border-rule px-2 py-3">{e.airport}</td>
-              <td className="border-b border-rule px-2 py-3">
+              <td className="border-b border-rule px-2 py-3.25">{e.airport}</td>
+              <td className="border-b border-rule px-2 py-3.25">
                 {shortDate(e.start)}, {time(e.start)}
               </td>
-              <td className="border-b border-rule px-2 py-3">{minutes(e.minutes)}</td>
-              <td className="border-b border-rule px-2 py-3">{e.loops}</td>
+              <td className="border-b border-rule px-2 py-3.25">{minutes(e.minutes)}</td>
+              <td className="border-b border-rule px-2 py-3.25">{e.loops}</td>
             </tr>
           ))}
         </tbody>
