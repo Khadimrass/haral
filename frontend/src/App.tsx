@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Footer, Header, Loading } from "./components/Layout";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { Live } from "./pages/Live";
 
 const EventPage = lazy(() => import("./pages/EventPage"));
@@ -21,6 +22,7 @@ export default function App() {
       <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
         Aller au contenu
       </a>
+      <ScrollToTop />
       <Header />
       <Suspense
         fallback={

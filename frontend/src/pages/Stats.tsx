@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, H2, Loading, Problem } from "../components/Layout";
@@ -9,12 +9,12 @@ const PERIODS = [7, 30] as const;
 
 export default function Stats() {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
-  const q = useQuery({ queryKey: ["stats", days], queryFn: () => api.stats(days) });
+  const q = useQuery({ queryKey: ["stats", days], queryFn: () => api.stats(days), placeholderData: keepPreviousData });
   const s = q.data;
   return (
     <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
       <div className="flex flex-col gap-2">
-        <h1 className="m-0 font-display text-[30px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">Quand et pourquoi les avions attendent</h1>
+        <h1 className="masked m-0 font-display text-[30px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">Quand et pourquoi les avions attendent</h1>
         <p className="m-0 max-w-[760px] text-[17px] leading-relaxed">Les événements détectés, croisés avec la météo de l'aéroport et le nombre d'arrivées.</p>
       </div>
       <div role="group" aria-label="Période" className="flex flex-wrap gap-2 text-[15px] font-semibold">
@@ -31,8 +31,12 @@ export default function Stats() {
         ))}
       </div>
       {q.isPending && <Loading text="Calcul des statistiques…" />}
-      {q.isError && <Problem error={q.error} />}
-      {s && <Body s={s} />}
+      {q.isError && <Problem error={q.error} onRetry={() => q.refetch()} />}
+      {s && (
+        <div aria-busy={q.isPlaceholderData} className={`flex flex-col gap-6 transition-opacity ${q.isPlaceholderData ? "opacity-60" : ""}`}>
+          <Body s={s} />
+        </div>
+      )}
     </main>
   );
 }

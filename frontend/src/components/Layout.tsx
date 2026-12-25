@@ -53,11 +53,16 @@ export function Loading({ text }: { text: string }) {
   );
 }
 
-export function Problem({ error }: { error: unknown }) {
+export function Problem({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <p role="alert" className="m-0 rounded-xl border border-line bg-white p-4 text-[15px]">
-      {error instanceof Error ? error.message : "Erreur inconnue"}
-    </p>
+    <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-white p-4 text-[15px]">
+      <p className="m-0 min-w-0 flex-1">{error instanceof Error ? error.message : "Erreur inconnue"}</p>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer rounded-lg border-0 bg-night px-4 font-semibold text-white">
+          Réessayer
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
 import { H2, Loading, Problem } from "../components/Layout";
 import { Legend, MapView } from "../components/Map";
+import { MorphLink } from "../components/MorphLink";
 import { api, type EventItem } from "../lib/api";
 import { KIND, date, minutes, num1, summary, time } from "../lib/format";
 
@@ -22,7 +22,7 @@ export function Live() {
           <p className="m-0 font-mono text-[13px] text-slate">
             {live.data ? `Avions en vol à ${time(live.data.time)}, événements des dernières 24 heures` : "Avions en vol, événements des dernières 24 heures"}
           </p>
-          <h1 className="m-0 font-display text-[32px] leading-[1.1] font-bold tracking-[-0.02em] md:text-[44px]">Qui tourne en rond au‑dessus d'Istanbul</h1>
+          <h1 className="masked m-0 font-display text-[32px] leading-[1.1] font-bold tracking-[-0.02em] md:text-[44px]">Qui tourne en rond au‑dessus d'Istanbul</h1>
           <p className="m-0 max-w-[720px] text-[17px] leading-relaxed">
             Avant d'atterrir, un avion peut devoir attendre son tour en décrivant des boucles, l'hippodrome. Haral repère ces attentes à partir des positions réelles des avions.
           </p>
@@ -44,7 +44,7 @@ export function Live() {
         <section aria-labelledby="ev" className="flex flex-[1_1_340px] flex-col gap-3">
           <H2 id="ev">Dernières 24 heures</H2>
           {events.isPending && <Loading text="Chargement des événements…" />}
-          {events.isError && <Problem error={events.error} />}
+          {events.isError && <Problem error={events.error} onRetry={() => events.refetch()} />}
           {events.data && list.length === 0 && (
             <p className="m-0 rounded-xl border border-rule bg-white p-4 text-[15px] leading-relaxed">
               Aucune attente, aucun tour supplémentaire, aucune remise des gaz détectés ces dernières 24 heures.
@@ -81,11 +81,11 @@ function Stat({ big, small }: { big: string; small: string }) {
 export function EventCard({ e }: { e: EventItem }) {
   const k = KIND[e.kind];
   return (
-    <Link to={`/evenement/${e.id}`} className="flex flex-col gap-2 rounded-xl border border-rule bg-white px-4 py-4 no-underline hover:border-line">
-      <span className="flex items-center gap-3">
+    <MorphLink to={`/evenement/${e.id}`} grow="a" into=".evenement" className="flex flex-col gap-2 rounded-xl border border-rule bg-white px-4 py-4 no-underline hover:border-line">
+      <span className="flex items-center gap-2">
         <span className="size-3 flex-none rounded-full" style={{ background: k.color }} />
         <span className="font-display text-[16px] font-semibold">{k.label}</span>
-        <span className="ml-auto font-mono text-[13px] text-slate">
+        <span className="ml-auto font-mono text-[13px] whitespace-nowrap text-slate">
           {time(e.start)}
           {e.kind !== "remise_des_gaz" ? ` → ${time(e.end)}` : ""}
         </span>
@@ -98,6 +98,6 @@ export function EventCard({ e }: { e: EventItem }) {
         {e.kind === "remise_des_gaz" ? `Atterrissage ${minutes(e.minutes)} plus tard` : `${minutes(e.minutes)} en boucle`}
         {e.runway ? `, piste ${e.runway}` : ""}.
       </span>
-    </Link>
+    </MorphLink>
   );
 }

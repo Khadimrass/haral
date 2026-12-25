@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { AltitudeChart } from "../components/AltitudeChart";
 import { Card, H2, Loading, Problem } from "../components/Layout";
 import { MapView } from "../components/Map";
-import { api, type EventPage as Ev } from "../lib/api";
+import { api, type EventItem, type EventPage as Ev } from "../lib/api";
 import { KIND, date, minutes, num, summary, time } from "../lib/format";
 import { boundsOf } from "../lib/map";
 
@@ -23,15 +23,24 @@ function why(e: Ev): string {
 
 export default function EventPage() {
   const { id = "" } = useParams();
-  const q = useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
+  const client = useQueryClient();
+  const q = useQuery({
+    queryKey: ["event", id],
+    queryFn: () => api.event(id),
+    // La carte a déjà l'essentiel de l'événement : la page s'ouvre tout de suite, la météo arrive ensuite.
+    placeholderData: () => {
+      const known = client.getQueryData<EventItem[]>(["events", 24])?.find((e) => String(e.id) === id);
+      return known && { ...known, icao24: "", other_events: [], metar: null };
+    },
+  });
   const e = q.data;
   return (
     <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
-      <Link to="/" className="font-semibold">
+      <Link to="/" className="inline-flex min-h-11 items-center self-start font-semibold">
         Retour à la carte
       </Link>
       {q.isPending && <Loading text="Chargement de l'événement…" />}
-      {q.isError && <Problem error={q.error} />}
+      {q.isError && <Problem error={q.error} onRetry={() => q.refetch()} />}
       {e && <Detail e={e} />}
     </main>
   );
@@ -55,7 +64,7 @@ function Detail({ e }: { e: Ev }) {
   ];
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div className="evenement flex flex-col gap-2">
         <p className="m-0 font-mono text-[13px] text-slate">
           {date(e.start)}, aéroport {e.airport === "IST" ? "d'Istanbul (IST)" : "Sabiha Gökçen (SAW)"}
         </p>
