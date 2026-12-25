@@ -2,11 +2,11 @@ import { Link, NavLink } from "react-router-dom";
 
 export function Header() {
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3.5 py-2.5 font-semibold no-underline ${isActive ? "bg-gold text-ink hover:text-ink" : "text-white hover:bg-white/10 hover:text-white"}`;
+    `rounded-lg px-4 py-3 font-semibold no-underline ${isActive ? "bg-gold text-ink hover:text-ink" : "text-white hover:bg-white/10 hover:text-white"}`;
   return (
     <header className="bg-night">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-7 gap-y-3 px-4 py-3 md:px-12 md:py-4">
-        <Link to="/" className="flex items-center gap-2.5 no-underline" aria-label="Haral, accueil">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 md:px-12 md:py-4">
+        <Link to="/" className="flex items-center gap-3 no-underline" aria-label="Haral, accueil">
           <img src="/haral.png" alt="" width={46} height={46} className="size-10 md:size-[46px]" />
           <span className="font-display text-[22px] font-bold tracking-[0.06em] text-white md:text-[26px]">HARAL</span>
         </Link>
@@ -30,7 +30,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-6 gap-y-2 px-4 py-5 text-[14px] text-slate md:px-12">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-[14px] text-slate md:px-12">
         <p className="m-0">
           Positions :{" "}
           <a href="https://opensky-network.org" target="_blank" rel="noreferrer">
@@ -62,7 +62,7 @@ export function Problem({ error }: { error: unknown }) {
 }
 
 export const Card = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <section className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-rule bg-white p-5 ${className}`}>{children}</section>
+  <section className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-rule bg-white p-6 ${className}`}>{children}</section>
 );
 
 export const H2 = ({ children, id }: { children: React.ReactNode; id?: string }) => (

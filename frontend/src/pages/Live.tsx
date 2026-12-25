@@ -16,7 +16,7 @@ export function Live() {
   const today = stats.data?.today;
 
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-7 px-4 pt-7 pb-12 md:px-12 md:pt-9">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-8 px-4 pt-8 pb-12 md:px-12 md:pt-8">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-2">
           <p className="m-0 font-mono text-[13px] text-slate">
@@ -71,7 +71,7 @@ export function Live() {
 
 function Stat({ big, small }: { big: string; small: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-rule bg-white px-4 py-4 md:px-5">
+    <div className="flex flex-col gap-1 rounded-2xl border border-rule bg-white px-4 py-4 md:px-6">
       <span className="font-display text-[26px] leading-none font-bold md:text-[32px]">{big}</span>
       <span className="text-[14px] text-slate md:text-[15px]">{small}</span>
     </div>
@@ -81,8 +81,8 @@ function Stat({ big, small }: { big: string; small: string }) {
 export function EventCard({ e }: { e: EventItem }) {
   const k = KIND[e.kind];
   return (
-    <Link to={`/evenement/${e.id}`} className="flex flex-col gap-1.5 rounded-xl border border-rule bg-white px-4 py-3.5 no-underline hover:border-line">
-      <span className="flex items-center gap-2.5">
+    <Link to={`/evenement/${e.id}`} className="flex flex-col gap-2 rounded-xl border border-rule bg-white px-4 py-4 no-underline hover:border-line">
+      <span className="flex items-center gap-3">
         <span className="size-3 flex-none rounded-full" style={{ background: k.color }} />
         <span className="font-display text-[16px] font-semibold">{k.label}</span>
         <span className="ml-auto font-mono text-[13px] text-slate">

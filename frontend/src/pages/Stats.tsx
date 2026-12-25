@@ -12,7 +12,7 @@ export default function Stats() {
   const q = useQuery({ queryKey: ["stats", days], queryFn: () => api.stats(days) });
   const s = q.data;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-7 pb-12 md:px-12 md:pt-9">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
       <div className="flex flex-col gap-2">
         <h1 className="m-0 font-display text-[30px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">Quand et pourquoi les avions attendent</h1>
         <p className="m-0 max-w-[760px] text-[17px] leading-relaxed">Les événements détectés, croisés avec la météo de l'aéroport et le nombre d'arrivées.</p>
@@ -45,7 +45,7 @@ function Body({ s }: { s: S }) {
         Depuis le {date(s.since)} : {num(s.arrivals)} {s.arrivals === 1 ? "arrivée suivie" : "arrivées suivies"} à IST et SAW, {count(totals.attente, "attente")},{" "}
         {count(totals.tour, "tour")} et {count(totals.remise_des_gaz, "remise_des_gaz")}.
       </p>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <H2>Attentes et tours par heure de la journée</H2>
           <Hours s={s} />
@@ -68,7 +68,7 @@ function Body({ s }: { s: S }) {
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 rounded-xl border-2 border-dashed border-line p-5 text-center text-[15px] text-slate">{children}</p>;
+  return <p className="m-0 rounded-xl border-2 border-dashed border-line p-6 text-center text-[15px] text-slate">{children}</p>;
 }
 
 function Hours({ s }: { s: S }) {
@@ -101,7 +101,7 @@ function Hours({ s }: { s: S }) {
           max {max}
         </text>
       </svg>
-      <p className="m-0 flex gap-5 text-[14px]">
+      <p className="m-0 flex gap-6 text-[14px]">
         <span className="flex items-center gap-2">
           <span className="size-3 rounded-sm bg-hold" />
           IST
@@ -138,11 +138,11 @@ function Correlations({ s }: { s: S }) {
         <tbody>
           {s.correlations.map((c) => (
             <tr key={c.key}>
-              <th scope="row" className="border-b border-rule px-2 py-2.5 text-left font-medium">
+              <th scope="row" className="border-b border-rule px-2 py-3 text-left font-medium">
                 {c.label} <span className="font-normal text-slate">({c.hours_with} h)</span>
               </th>
-              <td className="border-b border-rule px-2 py-2.5 font-mono">{fmt(c.rate_with)}</td>
-              <td className="border-b border-rule px-2 py-2.5 font-mono">{fmt(c.rate_without)}</td>
+              <td className="border-b border-rule px-2 py-3 font-mono">{fmt(c.rate_with)}</td>
+              <td className="border-b border-rule px-2 py-3 font-mono">{fmt(c.rate_without)}</td>
             </tr>
           ))}
         </tbody>
@@ -158,7 +158,7 @@ function Days({ s }: { s: S }) {
   if (!s.days_list.length) return <Empty>Aucune arrivée enregistrée sur la période.</Empty>;
   const max = Math.max(1, ...s.days_list.map((d) => d.lost_minutes.IST + d.lost_minutes.SAW));
   return (
-    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {s.days_list.map((d) => {
         const total = d.lost_minutes.IST + d.lost_minutes.SAW;
         return (
@@ -193,15 +193,15 @@ function Longest({ s }: { s: S }) {
         <tbody className="font-mono">
           {s.longest.map((e) => (
             <tr key={e.id}>
-              <td className="border-b border-rule px-2 py-2.5">
+              <td className="border-b border-rule px-2 py-3">
                 <Link to={`/evenement/${e.id}`}>{e.callsign || "?"}</Link>
               </td>
-              <td className="border-b border-rule px-2 py-2.5">{e.airport}</td>
-              <td className="border-b border-rule px-2 py-2.5">
+              <td className="border-b border-rule px-2 py-3">{e.airport}</td>
+              <td className="border-b border-rule px-2 py-3">
                 {shortDate(e.start)}, {time(e.start)}
               </td>
-              <td className="border-b border-rule px-2 py-2.5">{minutes(e.minutes)}</td>
-              <td className="border-b border-rule px-2 py-2.5">{e.loops}</td>
+              <td className="border-b border-rule px-2 py-3">{minutes(e.minutes)}</td>
+              <td className="border-b border-rule px-2 py-3">{e.loops}</td>
             </tr>
           ))}
         </tbody>

@@ -80,7 +80,7 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
 
 export function Legend({ live = true }: { live?: boolean }) {
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[14px]">
+    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-[14px]">
       <li className="flex items-center gap-2">
         <span className="h-1 w-6 bg-hold" />
         Attente

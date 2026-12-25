@@ -26,7 +26,7 @@ export default function EventPage() {
   const q = useQuery({ queryKey: ["event", id], queryFn: () => api.event(id) });
   const e = q.data;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-7 pb-12 md:px-12 md:pt-8">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-8 pb-12 md:px-12 md:pt-8">
       <Link to="/" className="font-semibold">
         Retour à la carte
       </Link>
@@ -79,8 +79,8 @@ function Detail({ e }: { e: Ev }) {
             <p className="m-0 bg-white p-4">Trace indisponible.</p>
           )}
         </section>
-        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
-          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-rule bg-white p-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-rule bg-white p-6 lg:grid-cols-3">
             {facts.map(([a, b]) => (
               <div key={a} className="flex flex-col gap-0.5">
                 <dt className="text-[14px] text-slate">{a}</dt>
