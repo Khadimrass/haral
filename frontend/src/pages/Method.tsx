@@ -8,7 +8,7 @@ export default function Method() {
   const c = h.data?.collector;
   return (
     <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
-      <h1 className="m-0 font-display text-[30px] font-bold tracking-[-0.02em] md:text-[40px]">Méthode et sources</h1>
+      <h1 className="m-0 font-display text-[30px] font-semibold tracking-[-0.02em] md:text-[40px]">Méthode et sources</h1>
       <Card>
         <H2>La collecte</H2>
         <p className="m-0 text-[16px] leading-relaxed">

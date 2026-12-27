@@ -100,7 +100,7 @@ export const Card = ({ children, className = "" }: { children: React.ReactNode; 
 );
 
 export const H2 = ({ children, id }: { children: React.ReactNode; id?: string }) => (
-  <h2 id={id} className="m-0 font-display text-[20px] font-bold">
+  <h2 id={id} className="m-0 font-display text-[20px] font-semibold">
     {children}
   </h2>
 );

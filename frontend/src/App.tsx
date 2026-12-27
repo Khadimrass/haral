@@ -11,7 +11,7 @@ const Method = lazy(() => import("./pages/Method"));
 function NotFound() {
   return (
     <main id="contenu" className="mx-auto w-full max-w-[1344px] px-5.25 py-13.75 md:px-13.75">
-      <h1 className="m-0 font-display text-[36px] font-bold">Cette page n'existe pas</h1>
+      <h1 className="m-0 font-display text-[36px] font-semibold">Cette page n'existe pas</h1>
     </main>
   );
 }

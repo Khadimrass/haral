@@ -79,7 +79,7 @@ function Detail({ e }: { e: Ev }) {
         <p className="m-0 font-mono text-[13px] text-slate">
           {date(e.start)}, aéroport {e.airport === "IST" ? "d'Istanbul (IST)" : "Sabiha Gökçen (SAW)"}
         </p>
-        <h1 className="m-0 font-display text-[28px] leading-[1.12] font-bold tracking-[-0.02em] md:text-[40px]">{title(e)}</h1>
+        <h1 className="m-0 font-display text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] md:text-[40px]">{title(e)}</h1>
         <p className="m-0 text-[17px]">{summary(e)}</p>
       </div>
       <div className="grid items-start gap-5.25 md:grid-cols-[minmax(0,13fr)_minmax(0,21fr)]">

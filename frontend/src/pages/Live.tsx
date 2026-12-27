@@ -24,7 +24,7 @@ export function Live() {
           <p className="m-0 font-mono text-[13px] text-slate">
             {live.data ? `Avions en vol à ${time(live.data.time)}, événements des dernières 24 heures` : "Avions en vol, événements des dernières 24 heures"}
           </p>
-          <h1 className="masked m-0 font-display text-[32px] leading-[1.1] font-bold tracking-[-0.02em] md:text-[44px]">Qui tourne en rond au‑dessus d'Istanbul</h1>
+          <h1 className="masked m-0 font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.02em] md:text-[44px]">Qui tourne en rond au‑dessus d'Istanbul</h1>
           <p className="m-0 max-w-[720px] text-[17px] leading-relaxed">
             Avant d'atterrir, un avion peut devoir attendre son tour en décrivant des boucles, l'hippodrome. Haral repère ces attentes à partir des positions réelles des avions.
           </p>
@@ -81,7 +81,7 @@ export function Live() {
 function Stat({ big, small }: { big?: string; small: string }) {
   return (
     <div className="flex flex-col gap-1.25 rounded-2xl border border-rule bg-white px-5.25 py-3.25 md:px-5.25">
-      {big === undefined ? <span className="bone" style={{ width: 55, height: 34 }} /> : <span className="font-display text-[26px] leading-[34px] font-bold md:text-[32px]">{big}</span>}
+      {big === undefined ? <span className="bone" style={{ width: 55, height: 34 }} /> : <span className="font-display text-[26px] leading-[34px] font-semibold md:text-[32px]">{big}</span>}
       <span className="text-[14px] text-slate md:text-[15px]">{small}</span>
     </div>
   );
