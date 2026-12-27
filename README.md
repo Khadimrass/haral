@@ -17,7 +17,7 @@ Captures du site en ligne le 23 décembre 2026, après la première nuit de coll
 - **Collecte continue.** Toutes les 30 secondes, la position de chaque avion dans un cadre de 2,2° × 3° autour d'Istanbul, via l'API d'[OpenSky Network](https://opensky-network.org) (ADS-B). La collecte tourne dans GitHub Actions, par tranches de 5 heures relancées chaque heure.
 - **Détection.** Quand un vol s'est posé, sa trajectoire est analysée : boucles, remise des gaz, piste d'atterrissage. Les règles sont écrites en clair dans `haral/detect.py` et testées sur de vraies trajectoires.
 - **Météo.** Les METAR de LTFM et LTFJ ([aviationweather.gov](https://aviationweather.gov/data/api/)) : visibilité, vent de travers sur la piste la mieux orientée, orages.
-- **Site.** La carte des avions en vol et des événements des dernières 24 heures, la fiche de chaque événement (trajectoire, profil d'altitude, météo), des statistiques par heure et par jour, et la comparaison entre les heures de mauvais temps ou de fort trafic et les autres.
+- **Site.** La carte des avions en vol et des événements des dernières 24 heures, la fiche de chaque événement (le vol rejoué en 3D, la carte, le profil d'altitude, la météo), des statistiques par heure et par jour, et la comparaison entre les heures de mauvais temps ou de fort trafic et les autres.
 
 ## Les règles de détection
 
@@ -41,7 +41,7 @@ flowchart LR
     C -->|détection| D[(Neon Postgres<br/>vols, événements, METAR)]
     D --> API[FastAPI<br/>Render]
     OS -->|en direct, cache 1 min| API
-    API --> UI[React · TypeScript<br/>carte SVG]
+    API --> UI[React · TypeScript<br/>carte SVG, vol en 3D (three.js)]
 ```
 
 Deux quotas gratuits guident les choix :

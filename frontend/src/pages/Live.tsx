@@ -103,9 +103,12 @@ export function EventCard({ e, onPoint }: { e: EventItem; onPoint?: (id: number 
         {e.callsign || "Vol sans indicatif"} <span className="font-medium text-slate">vers {e.airport}</span>
       </span>
       <span className="text-[15px] leading-snug">{summary(e)}</span>
-      <span className="text-[14px] text-slate">
-        {e.kind === "remise_des_gaz" ? `Atterrissage ${minutes(e.minutes)} plus tard` : `${minutes(e.minutes)} en boucle`}
-        {e.runway ? `, piste ${e.runway}` : ""}.
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3.25 gap-y-1.25 text-[14px] text-slate">
+        <span>
+          {e.kind === "remise_des_gaz" ? `Atterrissage ${minutes(e.minutes)} plus tard` : `${minutes(e.minutes)} en boucle`}
+          {e.runway ? `, piste ${e.runway}` : ""}.
+        </span>
+        <span className="font-semibold text-ink underline underline-offset-3">Voir le vol en 3D</span>
       </span>
     </MorphLink>
   );
