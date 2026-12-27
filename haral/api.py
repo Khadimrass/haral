@@ -289,5 +289,6 @@ def spa(path: str):
         return FileResponse(f)
     index = WEB_DIR / "index.html"
     if index.is_file():
-        return FileResponse(index)
+        # La page est revérifiée à chaque visite : une nouvelle version se voit tout de suite.
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
     raise HTTPException(404, "Site non construit")
