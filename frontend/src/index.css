@@ -135,3 +135,138 @@
     animation: none;
   }
 }
+
+/* ------------------------------ Vol en 3D ------------------------------ */
+
+/* Un doigt qui monte ou descend fait défiler la page ; de côté, il fait tourner la scène */
+.flight3d {
+  touch-action: pan-y;
+}
+.flight3d:focus-visible {
+  outline-offset: -3px;
+}
+.sky,
+.sky > div {
+  position: absolute;
+  inset: 0;
+}
+.sky > div {
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+/* Repères lisibles sur toutes les couleurs du ciel : encre cernée de blanc */
+.outlined {
+  color: #1d2440;
+  -webkit-text-stroke: 4px #fff;
+  paint-order: stroke fill;
+}
+
+/* Le carton-titre de l'épisode : une bande d'encre traverse l'image quand l'événement commence */
+.carton {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: carton-out 260ms 2300ms ease-in both;
+}
+.carton__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: carton-lines 700ms ease-out both;
+}
+.carton__band {
+  position: absolute;
+  bottom: 34px;
+  left: -34px;
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  border-bottom: 5px solid var(--event);
+  background: #12172e;
+  padding: 13px 55px 13px 68px;
+  color: #fff;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+  animation: carton-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.carton__band svg {
+  height: 55px;
+  width: auto;
+  flex: none;
+}
+@media (max-width: 767px) {
+  .carton__band {
+    bottom: 13px;
+    gap: 13px;
+    padding: 8px 42px 8px 47px;
+  }
+  .carton__band svg {
+    height: 34px;
+  }
+}
+@keyframes carton-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes carton-out {
+  to {
+    opacity: 0;
+    transform: translateX(-55px);
+  }
+}
+@keyframes carton-lines {
+  from {
+    opacity: 0.9;
+    transform: scale(1.25);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carton,
+  .carton__band {
+    animation: none;
+  }
+  .carton__lines {
+    display: none;
+  }
+}
+.is-flipped > .height3d {
+  right: auto;
+  left: 8px;
+}
+/* La barre du temps : la partie de l'événement est en couleur */
+.seek {
+  height: 48px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--color-line) var(--from), var(--event) var(--from) var(--to), var(--color-line) var(--to)) center / 100% 5px no-repeat;
+  cursor: pointer;
+}
+.seek::-webkit-slider-runnable-track {
+  height: 21px;
+}
+.seek::-webkit-slider-thumb {
+  width: 21px;
+  height: 21px;
+  appearance: none;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+.seek::-moz-range-track {
+  background: none;
+}
+.seek::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}

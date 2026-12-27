@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AltitudeChart } from "../components/AltitudeChart";
 import { BoneCard, Card, H2, Loading, Problem } from "../components/Layout";
-import { MapView } from "../components/Map";
+import { Trajectory } from "../components/Trajectory";
 import { api, type EventItem, type EventPage as Ev } from "../lib/api";
 import { KIND, date, minutes, num, summary, time } from "../lib/format";
-import { boundsOf } from "../lib/map";
 
 function title(e: Ev): string {
   const who = e.callsign || "Un vol";
@@ -45,10 +45,8 @@ export default function EventPage() {
       {q.isPending && (
         <Loading text="Chargement de l'événement…">
           <span className="bone" style={{ width: "62%", height: 34 }} />
-          <div className="grid gap-5.25 md:grid-cols-[minmax(0,13fr)_minmax(0,21fr)]">
-            <span className="bone" style={{ minHeight: 377 }} />
-            <BoneCard lines={4} tall={144} />
-          </div>
+          <span className="bone h-[377px] md:h-[clamp(377px,62vh,610px)]" />
+          <BoneCard lines={4} tall={144} />
         </Loading>
       )}
       {q.isError && <Problem error={q.error} onRetry={() => q.refetch()} />}
@@ -59,12 +57,11 @@ export default function EventPage() {
 
 function Detail({ e }: { e: Ev }) {
   const k = KIND[e.kind];
-  const track = e.track ?? [];
+  // La trace arrive deux fois (liste, puis page) : tant qu'elle est identique, la scène 3D n'est pas refaite
+  const [track, setTrack] = useState(e.track ?? []);
+  if (e.track && e.track !== track && String(e.track) !== String(track)) setTrack(e.track);
   const start = Date.parse(e.start) / 1000;
   const end = Date.parse(e.end) / 1000;
-  const bounds = boundsOf(track.map((q) => ({ lat: q[1], lon: q[2] })));
-  const first = track[0];
-  const last = track[track.length - 1];
   const facts: [string, string][] = [
     ["Vol", e.callsign || e.icao24],
     ["Événement", k.label],
@@ -82,24 +79,8 @@ function Detail({ e }: { e: Ev }) {
         <h1 className="m-0 font-display text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] md:text-[40px]">{title(e)}</h1>
         <p className="m-0 text-[17px]">{summary(e)}</p>
       </div>
-      <div className="grid items-start gap-5.25 md:grid-cols-[minmax(0,13fr)_minmax(0,21fr)]">
-        <section aria-label="Trajectoire" className="overflow-hidden rounded-2xl border border-line md:sticky md:top-3.25">
-          {track.length > 1 ? (
-            <MapView
-              bounds={bounds}
-              draw
-              height={560}
-              events={[{ ...e, track }]}
-              label={`Trajectoire de ${e.callsign || "l'avion"}`}
-              markers={[
-                { lat: first[1], lon: first[2], text: time(first[0]) },
-                { lat: last[1], lon: last[2], text: time(last[0]) },
-              ]}
-            />
-          ) : (
-            <p className="m-0 bg-white p-5.25">Trace indisponible.</p>
-          )}
-        </section>
+      {track.length > 1 ? <Trajectory e={e} track={track} /> : <p className="m-0 rounded-2xl border border-line bg-white p-5.25">Trace indisponible.</p>}
+      <div className="grid items-start gap-5.25 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3.25">
           <dl className="m-0 grid grid-cols-2 gap-x-5.25 gap-y-3.25 rounded-2xl border border-rule bg-white p-5.25 lg:grid-cols-3">
             {facts.map(([a, b]) => (
@@ -109,6 +90,12 @@ function Detail({ e }: { e: Ev }) {
               </div>
             ))}
           </dl>
+          <Card>
+            <H2>Pourquoi c'est {e.kind === "attente" ? "une attente" : e.kind === "tour" ? "un tour supplémentaire" : "une remise des gaz"}</H2>
+            <p className="m-0 text-[16px] leading-relaxed">{why(e)}</p>
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3.25">
           {track.length > 1 && (
             <Card>
               <H2>Altitude selon la distance parcourue</H2>
@@ -116,10 +103,6 @@ function Detail({ e }: { e: Ev }) {
               <p className="m-0 text-[14px] text-slate">Altitude barométrique en mètres. En couleur : la partie de l'événement.</p>
             </Card>
           )}
-          <Card>
-            <H2>Pourquoi c'est {e.kind === "attente" ? "une attente" : e.kind === "tour" ? "un tour supplémentaire" : "une remise des gaz"}</H2>
-            <p className="m-0 text-[16px] leading-relaxed">{why(e)}</p>
-          </Card>
           {e.metar && (
             <Card>
               <H2>Météo à {e.airport} à {time(e.metar.obs_time)}</H2>

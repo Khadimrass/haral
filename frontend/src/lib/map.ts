@@ -34,8 +34,11 @@ export function projector(b: Bounds, height: number) {
   return { p, width: Math.round(width), height, kmPx: (height / (b.lat1 - b.lat0)) / 111.32 };
 }
 
+/** Zone couverte par le contour des terres (la même que la zone surveillée) : au-delà, la carte serait fausse. */
+export const COVERED: Bounds = { lat0: 40, lat1: 42.2, lon0: 27.5, lon1: 30.5 };
+
 // MultiPolygon : polygones → anneaux → points [lon, lat]
-const polygons = (land as unknown as { coordinates: number[][][][] }).coordinates;
+export const polygons = (land as unknown as { coordinates: number[][][][] }).coordinates;
 
 /** Tracé SVG des terres (Natural Earth), déjà découpé autour d'Istanbul. */
 export function landPath(p: (lat: number, lon: number) => [number, number]): string {
