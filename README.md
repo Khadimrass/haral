@@ -1,8 +1,10 @@
 # Haral : qui tourne en rond au-dessus d'Istanbul
 
+Français | [English](README.en.md)
+
 Avant d'atterrir, un avion doit parfois attendre son tour en décrivant des boucles, le circuit d'attente en « hippodrome ». Haral repère automatiquement ces attentes, les tours supplémentaires et les remises des gaz à l'aéroport d'Istanbul (IST) et à Sabiha Gökçen (SAW), à partir des positions réelles des avions, puis les croise avec la météo et le trafic.
 
-**En ligne : https://haral.onrender.com** (offre gratuite de Render : le premier chargement peut prendre une minute.)
+**En ligne, en français et en anglais : https://haral.onrender.com** (offre gratuite de Render : le premier chargement peut prendre une minute.)
 
 ![La carte : avions en vol et événements des dernières 24 heures](docs/carte.png)
 
