@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Featured } from "../components/Featured";
 import { BoneCard, H2, Loading, Problem } from "../components/Layout";
 import { Legend, MapView } from "../components/Map";
 import { MorphLink } from "../components/MorphLink";
@@ -29,9 +30,14 @@ export function Live() {
             Avant d'atterrir, un avion peut devoir attendre son tour en décrivant des boucles, l'hippodrome. Haral repère ces attentes à partir des positions réelles des avions.
           </p>
         </div>
-        <Legend />
       </div>
 
+      <Featured events={list} pending={events.isPending} />
+
+      <div className="flex flex-wrap items-center justify-between gap-x-8.5 gap-y-2">
+        <H2>Le ciel d'Istanbul en ce moment</H2>
+        <Legend />
+      </div>
       <div className="grid items-start gap-8.5 lg:grid-cols-[minmax(0,21fr)_minmax(0,13fr)] lg:gap-5.25">
         <section aria-label="Carte" className="overflow-hidden rounded-2xl border border-line lg:sticky lg:top-3.25">
           <MapView

@@ -5,14 +5,7 @@ import { AltitudeChart } from "../components/AltitudeChart";
 import { BoneCard, Card, H2, Loading, Problem } from "../components/Layout";
 import { Trajectory } from "../components/Trajectory";
 import { api, type EventItem, type EventPage as Ev } from "../lib/api";
-import { KIND, date, minutes, num, summary, time } from "../lib/format";
-
-function title(e: Ev): string {
-  const who = e.callsign || "Un vol";
-  if (e.kind === "remise_des_gaz") return `${who} a remis les gaz avant de se poser à ${e.airport}`;
-  if (e.kind === "tour") return `${who} a fait un tour de plus avant de se poser`;
-  return `${who} a tourné ${minutes(e.minutes)} avant de se poser`;
-}
+import { KIND, date, headline, num, summary, time } from "../lib/format";
 
 function why(e: Ev): string {
   if (e.kind === "remise_des_gaz")
@@ -76,7 +69,7 @@ function Detail({ e }: { e: Ev }) {
         <p className="m-0 font-mono text-[13px] text-slate">
           {date(e.start)}, aéroport {e.airport === "IST" ? "d'Istanbul (IST)" : "Sabiha Gökçen (SAW)"}
         </p>
-        <h1 className="m-0 font-display text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] md:text-[40px]">{title(e)}</h1>
+        <h1 className="m-0 font-display text-[28px] leading-[1.12] font-semibold tracking-[-0.02em] md:text-[40px]">{headline(e)}</h1>
         <p className="m-0 text-[17px]">{summary(e)}</p>
       </div>
       {track.length > 1 ? <Trajectory e={e} track={track} /> : <p className="m-0 rounded-2xl border border-line bg-white p-5.25">Trace indisponible.</p>}

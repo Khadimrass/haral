@@ -22,7 +22,7 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
   }
 }
 
-export function Trajectory({ e, track }: { e: EventItem; track: TrackPoint[] }) {
+export function Trajectory({ e, track, heading = <H2>Trajectoire</H2> }: { e: EventItem; track: TrackPoint[]; heading?: ReactNode }) {
   const flat = useMemo(() => !fillAltitudes(track), [track]);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<"relief" | "carte">("relief");
@@ -31,18 +31,18 @@ export function Trajectory({ e, track }: { e: EventItem; track: TrackPoint[] }) 
   const label = `Trajectoire de ${e.callsign || "l'avion"}`;
   return (
     <section aria-label="Trajectoire" className="overflow-hidden rounded-2xl border border-line">
-      {relief && (
-        <div className="flex items-center justify-between gap-3.25 border-b border-line bg-white py-2 pr-2 pl-3.25 md:pl-5.25">
-          <H2>Trajectoire</H2>
-          <div role="group" aria-label="Vue" className="flex rounded-xl border border-line p-0.75">
+      <div className="flex items-center justify-between gap-3.25 border-b border-line bg-white py-2 pr-2 pl-3.25 md:pl-5.25">
+        {heading}
+        {relief && (
+          <div role="group" aria-label="Vue" className="flex flex-none rounded-xl border border-line p-0.75">
             {(["relief", "carte"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className="act min-h-11 min-w-13 cursor-pointer rounded-[9px] border-0 bg-transparent px-3.25 font-semibold text-slate hover:text-ink aria-pressed:bg-ink aria-pressed:text-white">
                 {v === "relief" ? "3D" : "Carte"}
               </button>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {relief && view === "relief" ? (
         <Guard onFail={() => setFailed(true)}>
           <Suspense fallback={<p role="status" className="m-0 grid h-[377px] md:h-[clamp(377px,62vh,610px)] place-items-center bg-sky text-slate">Chargement de la vue 3D…</p>}>

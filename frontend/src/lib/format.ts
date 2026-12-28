@@ -37,3 +37,11 @@ export function summary(e: { kind: Kind; loops: number; direction: string | null
   const alt = e.alt_min != null && e.alt_max != null ? (Math.abs(e.alt_max - e.alt_min) < 150 ? `, à ${num(e.alt_min)} m` : `, entre ${num(e.alt_min)} et ${num(e.alt_max)} m`) : "";
   return `${loops}${dir}${alt}.`;
 }
+
+/** L'événement en une phrase. */
+export function headline(e: { kind: Kind; callsign: string | null; airport: string; minutes: number }): string {
+  const who = e.callsign || "Un vol";
+  if (e.kind === "remise_des_gaz") return `${who} a remis les gaz avant de se poser à ${e.airport}`;
+  if (e.kind === "tour") return `${who} a fait un tour de plus avant de se poser`;
+  return `${who} a tourné ${minutes(e.minutes)} avant de se poser`;
+}
