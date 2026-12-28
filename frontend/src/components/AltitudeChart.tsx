@@ -1,6 +1,7 @@
 import type { TrackPoint } from "../lib/api";
 import { num } from "../lib/format";
 import { km } from "../lib/map";
+import { t } from "../lib/langue";
 
 /** Altitude selon la distance parcourue, la partie de l'événement en couleur. */
 export function AltitudeChart({ track, start, end, color }: { track: TrackPoint[]; start: number; end: number; color: string }) {
@@ -24,7 +25,7 @@ export function AltitudeChart({ track, start, end, color }: { track: TrackPoint[
   const stepX = total > 150 ? 50 : total > 60 ? 20 : 10;
   const ticksX = Array.from({ length: Math.floor(total / stepX) + 1 }, (_, i) => i * stepX);
   return (
-    <svg role="img" aria-label={`Altitude selon la distance parcourue, de 0 à ${num(top)} mètres sur ${num(total)} kilomètres`} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
+    <svg role="img" aria-label={t(`Altitude selon la distance parcourue, de 0 à ${num(top)} mètres sur ${num(total)} kilomètres`, `Altitude against distance flown, from 0 to ${num(top)} metres over ${num(total)} kilometres`)} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
       <g fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#4B526A">
         {ticksY.map((a) => (
           <g key={a}>
@@ -41,7 +42,7 @@ export function AltitudeChart({ track, start, end, color }: { track: TrackPoint[
         ))}
       </g>
       <polyline points={line(() => true)} fill="none" stroke="#8A8FAA" strokeWidth="2" strokeLinejoin="round" />
-      <polyline points={line((t) => t >= start && t <= end)} fill="none" stroke={color} strokeWidth="3.5" strokeLinejoin="round" />
+      <polyline points={line((at) => at >= start && at <= end)} fill="none" stroke={color} strokeWidth="3.5" strokeLinejoin="round" />
     </svg>
   );
 }

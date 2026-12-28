@@ -36,6 +36,7 @@ import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometr
 import { type Hour, PALETTES, type Palette, cel, dice, hourOf, inkLine } from "./anime";
 import type { TrackPoint } from "./api";
 import { clip, fillAltitudes, modelOf } from "./flight3d";
+import { num } from "./format";
 import { AIRPORTS, type Bounds, polygons } from "./map";
 import { Sky } from "./sky";
 
@@ -267,7 +268,7 @@ export class FlightScene {
     for (let a = step; y(a) <= height + 0.01; a += step) {
       ruler.push(cx - span * 0.008, y(a), cz, cx + span * 0.008, y(a), cz);
       const key = `alt${a}`;
-      this.labels.push({ key, text: `${a.toLocaleString("fr-FR")} m`, kind: "altitude" });
+      this.labels.push({ key, text: `${num(a)} m`, kind: "altitude" });
       this.anchors.set(key, new Vector3(cx, y(a), cz));
     }
     this.scene.add(new LineSegments(points(ruler), new LineBasicMaterial({ color: this.look.ink })));

@@ -4,6 +4,7 @@ import { num, time } from "../lib/format";
 import type { Bounds } from "../lib/map";
 import { FlightScene, type Label } from "../lib/scene3d";
 import { TitleCard } from "./TitleCard";
+import { langue, t } from "../lib/langue";
 
 type Props = {
   track: TrackPoint[];
@@ -21,6 +22,7 @@ const ICON = { play: "M8 5.5v13l10.5-6.5Z", pause: "M7.5 5.5h3v13h-3zM13.5 5.5h3
 
 /** Le vol en relief : l'avion refait sa trace, qu'on peut tourner, arrêter et remonter. */
 export default function Flight3D({ track, bounds, start, end, color, event, label, onFail }: Props) {
+  const l = langue();
   const box = useRef<HTMLDivElement>(null);
   const scene = useRef<FlightScene>(null);
   const slider = useRef<HTMLInputElement>(null);
@@ -58,7 +60,7 @@ export default function Flight3D({ track, bounds, start, end, color, event, labe
           clock.current!.textContent = time(m.t);
           height.current!.textContent = `${num(m.alt)} m`;
           slider.current!.value = String(Math.round(m.progress * 1000));
-          slider.current!.setAttribute("aria-valuetext", `${time(m.t)}, ${num(m.alt)} mètres`);
+          slider.current!.setAttribute("aria-valuetext", `${time(m.t)}, ${num(m.alt)} ${t("mètres", "metres")}`);
           setState(m.playing ? "playing" : m.progress >= 1 ? "done" : "paused");
           setFollow(m.following);
         },
@@ -99,7 +101,7 @@ export default function Flight3D({ track, bounds, start, end, color, event, labe
       s.dispose();
       scene.current = null;
     };
-  }, [track, bounds, start, end, color]);
+  }, [track, bounds, start, end, color, l]); // les hauteurs écrites dans la scène suivent la langue
 
   // Les repères sont posés après leur création : on redemande une image
   useEffect(() => scene.current?.resize(), [labels]);
@@ -114,14 +116,14 @@ export default function Flight3D({ track, bounds, start, end, color, event, labe
   const t0 = track[0][0];
   const span = track[track.length - 1][0] - t0;
   const pc = (t: number) => `${Math.min(100, Math.max(0, ((t - t0) / span) * 100)).toFixed(1)}%`;
-  const verb = state === "playing" ? "Pause" : state === "done" ? "Revoir le vol" : "Lancer le vol";
+  const verb = state === "playing" ? "Pause" : state === "done" ? t("Revoir le vol", "Replay the flight") : t("Lancer le vol", "Play the flight");
 
   return (
     <div className="flex flex-col">
       <div
         ref={box}
         role="img"
-        aria-label={`${label}. Les flèches du clavier font tourner la vue.`}
+        aria-label={`${label}. ${t("Les flèches du clavier font tourner la vue.", "Arrow keys rotate the view.")}`}
         tabIndex={0}
         className="flight3d relative h-[377px] md:h-[clamp(377px,62vh,610px)] cursor-grab overflow-hidden bg-sky active:cursor-grabbing"
         onPointerDown={(ev) => {
@@ -169,7 +171,7 @@ export default function Flight3D({ track, bounds, start, end, color, event, labe
           min={0}
           max={1000}
           defaultValue={0}
-          aria-label="Moment du vol"
+          aria-label={t("Moment du vol", "Moment in the flight")}
           onChange={(ev) => scene.current?.seek(+ev.target.value / 1000)}
           className="seek min-w-0 flex-[1_1_144px]"
           style={{ "--event": color, "--from": pc(start), "--to": pc(end) } as React.CSSProperties}
@@ -184,11 +186,11 @@ export default function Flight3D({ track, bounds, start, end, color, event, labe
           onClick={() => scene.current?.follow(!follow)}
           className="act ml-auto min-h-12 cursor-pointer rounded-xl border-[1.5px] border-line bg-white px-3.25 font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
         >
-          Suivre l'avion
+          {t("Suivre l'avion", "Follow the plane")}
         </button>
       </div>
       <p className="m-0 bg-white px-3.25 pb-3.25 text-[14px] text-slate md:px-5.25">
-        Fais glisser pour tourner autour du vol. Chaque montant vertical est une position reçue de l'avion. Altitude multipliée par {lift || "…"}, avion agrandi. Le ciel suit l'heure du vol.
+        {t(`Fais glisser pour tourner autour du vol. Chaque montant vertical est une position reçue de l'avion. Altitude multipliée par ${lift || "…"}, avion agrandi. Le ciel suit l'heure du vol.`, `Drag to move around the flight. Each vertical post is a position received from the aircraft. Altitude multiplied by ${lift || "…"}, aircraft enlarged. The sky follows the time of the flight.`)}
       </p>
     </div>
   );

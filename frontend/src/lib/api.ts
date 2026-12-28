@@ -1,3 +1,12 @@
+import { t } from "./langue";
+
+const PANNES: Record<number, string> = {
+  404: "Unknown event",
+  429: "OpenSky quota reached, try again in a moment",
+  502: "OpenSky is not answering",
+  503: "The database is not answering",
+};
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -9,10 +18,10 @@ export class ApiError extends Error {
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(url);
   if (!r.ok) {
-    let msg = `Erreur ${r.status}`;
+    let msg = t(`Erreur ${r.status}`, PANNES[r.status] ?? `Error ${r.status}`);
     try {
       const body = await r.json();
-      if (typeof body.detail === "string") msg = body.detail;
+      if (typeof body.detail === "string" && t(true, false)) msg = body.detail;
     } catch {
       /* pas de JSON */
     }

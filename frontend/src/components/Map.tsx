@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import type { Aircraft, EventItem } from "../lib/api";
-import { KIND, time } from "../lib/format";
+import { KIND, num, time } from "../lib/format";
 import { AIRPORTS, type Bounds, landPath, projector, runwayPath } from "../lib/map";
+import { t } from "../lib/langue";
 
 type Props = {
   bounds: Bounds;
@@ -48,7 +49,7 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
             className={draw && e.kind !== "tour" ? "flown" : "trace"}
             opacity={highlight === undefined || highlight === e.id ? 1 : 0.13}
           >
-            <title>{`${e.callsign || "Vol"} : ${KIND[e.kind].label.toLowerCase()} à ${time(e.start)}`}</title>
+            <title>{`${e.callsign || t("Vol", "Flight")}${t(" : ", ": ")}${KIND[e.kind].label.toLowerCase()} ${t("à", "at")} ${time(e.start)}`}</title>
           </polyline>
         ) : null,
       )}
@@ -59,7 +60,7 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
           return (
             <g key={a.icao24} transform={`translate(${x} ${y}) rotate(${a.heading ?? 0})`}>
               <path d="M0 -7 L5 6 L0 3 L-5 6 Z" fill="#262B3D" />
-              <title>{`${a.callsign || a.icao24}${a.alt != null ? `, ${a.alt.toLocaleString("fr-FR")} m` : ""}`}</title>
+              <title>{`${a.callsign || a.icao24}${a.alt != null ? `, ${num(a.alt)} m` : ""}`}</title>
             </g>
           );
         })}
@@ -90,22 +91,22 @@ export function Legend({ live = true }: { live?: boolean }) {
     <ul className="m-0 flex list-none flex-wrap gap-x-3.25 gap-y-2 p-0 text-[14px]">
       <li className="flex items-center gap-2">
         <span className="h-1 w-6 bg-hold" />
-        Attente
+        {KIND.attente.label}
       </li>
       <li className="flex items-center gap-2">
         <span className="w-6 border-t-[3px] border-dashed border-turn" />
-        Tour supplémentaire
+        {KIND.tour.label}
       </li>
       <li className="flex items-center gap-2">
         <span className="h-[3px] w-6 bg-goaround" />
-        Remise des gaz
+        {KIND.remise_des_gaz.label}
       </li>
       {live && (
         <li className="flex items-center gap-2">
           <svg width="12" height="14" viewBox="-6 -8 12 15" aria-hidden="true">
             <path d="M0 -7 L5 6 L0 3 L-5 6 Z" fill="#262B3D" />
           </svg>
-          Avion en vol maintenant
+          {t("Avion en vol maintenant", "Aircraft in the air now")}
         </li>
       )}
     </ul>

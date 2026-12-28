@@ -1,6 +1,7 @@
 import type { EventItem, Kind } from "../lib/api";
 import { KIND } from "../lib/format";
 import kanji from "../lib/kanji.json";
+import { t } from "../lib/langue";
 
 // Les termes de l'aviation japonaise : attente en vol, virage complet, remise des gaz.
 // Tracés tirés de Dela Gothic One (licence SIL OFL), réduits aux dix caractères utiles.
@@ -32,7 +33,7 @@ export function TitleCard({ e, color }: { e: EventItem; color: string }) {
         </svg>
         <span className="flex flex-col font-display leading-tight font-semibold">
           <span className="text-[16px] md:text-[21px]">{KIND[e.kind].label}</span>
-          {e.loops > 0 && <span className="text-[14px] text-[#C9D2F2] md:text-[16px]">{e.loops === 1 ? "1 tour complet" : `${e.loops} tours complets`}</span>}
+          {e.loops > 0 && <span className="text-[14px] text-[#C9D2F2] md:text-[16px]">{e.loops === 1 ? t("1 tour complet", "1 full loop") : t(`${e.loops} tours complets`, `${e.loops} full loops`)}</span>}
         </span>
       </div>
     </div>

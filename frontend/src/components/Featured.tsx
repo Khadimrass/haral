@@ -6,6 +6,7 @@ import { fillAltitudes } from "../lib/flight3d";
 import { date, headline, time } from "../lib/format";
 import { H2 } from "./Layout";
 import { Trajectory } from "./Trajectory";
+import { t } from "../lib/langue";
 
 /** Le vol le plus parlant : l'attente aux boucles les plus nombreuses, sinon le tour le plus long, sinon la dernière remise des gaz. */
 export function pick(list: EventItem[]): EventItem | undefined {
@@ -33,9 +34,9 @@ export function Featured({ events, pending }: { events: EventItem[]; pending: bo
         <div className="flex min-w-0 flex-col gap-0.75 py-1.25">
           <H2>{headline(shown)}</H2>
           <p className="m-0 text-[14px] text-slate">
-            Le {date(shown.start)} à {time(shown.start)}.{" "}
+            {t(`Le ${date(shown.start)} à ${time(shown.start)}.`, `${date(shown.start)} at ${time(shown.start)}.`)}{" "}
             <Link to={`/evenement/${shown.id}`} className="font-semibold text-ink underline underline-offset-3">
-              Voir la fiche du vol
+              {t("Voir la fiche du vol", "See the flight details")}
             </Link>
           </p>
         </div>

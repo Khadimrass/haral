@@ -5,6 +5,7 @@ import { KIND, time } from "../lib/format";
 import { boundsOf } from "../lib/map";
 import { H2 } from "./Layout";
 import { MapView } from "./Map";
+import { t } from "../lib/langue";
 
 const Flight3D = lazy(() => import("./Flight3D"));
 
@@ -22,22 +23,22 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
   }
 }
 
-export function Trajectory({ e, track, heading = <H2>Trajectoire</H2> }: { e: EventItem; track: TrackPoint[]; heading?: ReactNode }) {
+export function Trajectory({ e, track, heading = <H2>{t("Trajectoire", "Flight path")}</H2> }: { e: EventItem; track: TrackPoint[]; heading?: ReactNode }) {
   const flat = useMemo(() => !fillAltitudes(track), [track]);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<"relief" | "carte">("relief");
   const bounds = useMemo(() => covered(boundsOf(track.map((q) => ({ lat: q[1], lon: q[2] })), 0.05)), [track]);
   const relief = !flat && !failed;
-  const label = `Trajectoire de ${e.callsign || "l'avion"}`;
+  const label = t(`Trajectoire de ${e.callsign || "l'avion"}`, `Flight path of ${e.callsign || "the aircraft"}`);
   return (
-    <section aria-label="Trajectoire" className="overflow-hidden rounded-2xl border border-line">
+    <section aria-label={t("Trajectoire", "Flight path")} className="overflow-hidden rounded-2xl border border-line">
       <div className="flex items-center justify-between gap-3.25 border-b border-line bg-white py-2 pr-2 pl-3.25 md:pl-5.25">
         {heading}
         {relief && (
-          <div role="group" aria-label="Vue" className="flex flex-none rounded-xl border border-line p-0.75">
+          <div role="group" aria-label={t("Vue", "View")} className="flex flex-none rounded-xl border border-line p-0.75">
             {(["relief", "carte"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className="act min-h-11 min-w-13 cursor-pointer rounded-[9px] border-0 bg-transparent px-3.25 font-semibold text-slate hover:text-ink aria-pressed:bg-ink aria-pressed:text-white">
-                {v === "relief" ? "3D" : "Carte"}
+                {v === "relief" ? "3D" : t("Carte", "Map")}
               </button>
             ))}
           </div>
@@ -45,7 +46,7 @@ export function Trajectory({ e, track, heading = <H2>Trajectoire</H2> }: { e: Ev
       </div>
       {relief && view === "relief" ? (
         <Guard onFail={() => setFailed(true)}>
-          <Suspense fallback={<p role="status" className="m-0 grid h-[377px] md:h-[clamp(377px,62vh,610px)] place-items-center bg-sky text-slate">Chargement de la vue 3D…</p>}>
+          <Suspense fallback={<p role="status" className="m-0 grid h-[377px] md:h-[clamp(377px,62vh,610px)] place-items-center bg-sky text-slate">{t("Chargement de la vue 3D…", "Loading the 3D view…")}</p>}>
             <Flight3D
               track={track}
               bounds={bounds}
@@ -53,7 +54,7 @@ export function Trajectory({ e, track, heading = <H2>Trajectoire</H2> }: { e: Ev
               end={Date.parse(e.end) / 1000}
               color={KIND[e.kind].color}
               event={e}
-              label={`${label} en 3D`}
+              label={`${label} ${t("en", "in")} 3D`}
               onFail={() => setFailed(true)}
             />
           </Suspense>
@@ -61,7 +62,7 @@ export function Trajectory({ e, track, heading = <H2>Trajectoire</H2> }: { e: Ev
       ) : (
         <FlatMap e={e} track={track} label={label} />
       )}
-      {failed && <p className="m-0 bg-white px-5.25 py-2 text-[14px] text-slate">Ton navigateur ne peut pas afficher la vue 3D : voici la carte.</p>}
+      {failed && <p className="m-0 bg-white px-5.25 py-2 text-[14px] text-slate">{t("Ton navigateur ne peut pas afficher la vue 3D : voici la carte.", "Your browser cannot show the 3D view: here is the map.")}</p>}
     </section>
   );
 }
