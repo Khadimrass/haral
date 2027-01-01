@@ -6,10 +6,10 @@ import { t } from "../lib/langue";
 
 export function Header() {
   const link = ({ isActive }: { isActive: boolean }) =>
-    `act inline-flex min-h-12 items-center rounded-lg px-3.25 font-semibold md:px-5.25 no-underline ${isActive ? "bg-gold text-ink hover:text-ink" : "text-white hover:bg-white/10 hover:text-white"}`;
+    `act inline-flex min-h-12 items-center rounded-lg px-3.25 font-semibold lg:px-5.25 no-underline ${isActive ? "bg-gold text-ink hover:text-ink" : "text-white hover:bg-white/10 hover:text-white"}`;
   return (
     <header className="bg-night">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-8.5 gap-y-3.25 px-5.25 py-3.25 md:px-13.75 md:py-3.25">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-3.25 gap-y-3.25 px-5.25 py-3.25 lg:gap-x-8.5 lg:px-13.75 md:py-3.25">
         <Link to="/" className="flex items-center gap-3.25 no-underline" aria-label={t("Haral, accueil", "Haral, home")}>
           <img src="/haral.png" alt="" width={46} height={46} className="size-10 md:size-[46px]" />
           <span className="font-display text-[22px] font-bold tracking-[0.06em] text-white md:text-[26px]">HARAL</span>
@@ -35,7 +35,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-5.25 gap-y-2 px-5.25 py-5.25 text-[14px] text-slate md:px-13.75">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-5.25 gap-y-2 px-5.25 py-5.25 text-[14px] text-slate lg:px-13.75">
         <p className="m-0">
           {t("Positions :", "Positions:")}{" "}
           <a href="https://opensky-network.org" target="_blank" rel="noreferrer">

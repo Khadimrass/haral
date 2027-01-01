@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { Footer, Header, Loading } from "./components/Layout";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { t, titrer, useLangue } from "./lib/langue";
@@ -11,8 +11,11 @@ const Method = lazy(() => import("./pages/Method"));
 
 function NotFound() {
   return (
-    <main id="contenu" className="mx-auto w-full max-w-[1344px] px-5.25 py-13.75 md:px-13.75">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col items-start gap-5.25 px-5.25 py-13.75 lg:px-13.75">
       <h1 className="m-0 font-display text-[36px] font-semibold">{t("Cette page n'existe pas", "This page does not exist")}</h1>
+      <Link to="/" className="act inline-flex min-h-12 items-center rounded-xl bg-night px-5.25 font-semibold text-white no-underline hover:text-white">
+        {t("Voir la carte en direct", "See the live map")}
+      </Link>
     </main>
   );
 }

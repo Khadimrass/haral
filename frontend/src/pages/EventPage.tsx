@@ -5,7 +5,7 @@ import { AltitudeChart } from "../components/AltitudeChart";
 import { BoneCard, Card, H2, Loading, Problem } from "../components/Layout";
 import { Trajectory } from "../components/Trajectory";
 import { api, type EventItem, type EventPage as Ev } from "../lib/api";
-import { KIND, date, headline, num, side, summary, time } from "../lib/format";
+import { KIND, date, headline, minutes, num, side, summary, time } from "../lib/format";
 import { t } from "../lib/langue";
 
 function why(e: Ev): string {
@@ -34,7 +34,7 @@ export default function EventPage() {
   });
   const e = q.data;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 lg:px-13.75 md:pt-8.5">
       <Link to="/" className="act inline-flex min-h-12 items-center gap-2 self-start rounded-xl border-[1.5px] border-line bg-white px-5.25 font-semibold no-underline hover:border-ink hover:text-ink">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5M11 6l-6 6 6 6" />
@@ -66,7 +66,8 @@ function Detail({ e }: { e: Ev }) {
     [t("Événement", "Event"), k.label],
     [e.kind === "remise_des_gaz" ? KIND.remise_des_gaz.label : t("En boucle", "In loops"), e.kind === "remise_des_gaz" ? time(e.start) : `${time(e.start)} → ${time(e.end)}`],
     [e.kind === "remise_des_gaz" ? t("Altitude la plus basse", "Lowest altitude") : t("Boucles", "Loops"), e.kind === "remise_des_gaz" ? (e.alt_min != null ? `${num(e.alt_min)} m` : "?") : `${e.loops}${e.direction ? t(`, vers la ${e.direction}`, `, to the ${side(e.direction)}`) : ""}`],
-    ["Altitude", e.alt_min != null && e.alt_max != null ? `${num(e.alt_min)} ${t("à", "to")} ${num(e.alt_max)} m` : e.alt_min != null ? `${num(e.alt_min)} m` : "?"],
+    // Une remise des gaz n'a qu'une altitude, déjà donnée au-dessus : on dit plutôt combien de temps elle a coûté
+    e.kind === "remise_des_gaz" ? [t("Temps perdu", "Time lost"), minutes(e.minutes)] : ["Altitude", e.alt_min != null && e.alt_max != null ? `${num(e.alt_min)} ${t("à", "to")} ${num(e.alt_max)} m` : e.alt_min != null ? `${num(e.alt_min)} m` : "?"],
     [t("Atterrissage", "Landing"), `${e.landed_at ? time(e.landed_at) : "?"}${e.runway ? t(`, piste ${e.runway}`, `, runway ${e.runway}`) : ""}`],
   ];
   return (
