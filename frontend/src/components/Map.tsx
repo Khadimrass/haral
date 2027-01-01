@@ -27,14 +27,6 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
     <svg role="img" aria-label={label} viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full bg-sea">
       <path d={landD} fill="#F5EBDD" stroke="#D9C3A3" strokeWidth="1" />
       <path d={rwD} stroke="#262B3D" strokeWidth="4" strokeLinecap="round" />
-      {Object.entries(AIRPORTS).map(([code, a]) => {
-        const [x, y] = p(a.lat, a.lon);
-        return x > 0 && x < width && y > 0 && y < height ? (
-          <text key={code} x={x + 16} y={y + 26} fontFamily="Sora, sans-serif" fontWeight="700" fontSize="16" fill="#262B3D">
-            {code}
-          </text>
-        ) : null;
-      })}
       {events.map((e) =>
         e.track && e.track.length > 1 ? (
           <polyline
@@ -53,6 +45,14 @@ export function MapView({ bounds, height, events = [], aircraft = [], label, hig
           </polyline>
         ) : null,
       )}
+      {Object.entries(AIRPORTS).map(([code, a]) => {
+        const [x, y] = p(a.label.lat, a.label.lon);
+        return x > 0 && x < width && y > 0 && y < height ? (
+          <text key={code} x={x + 10} y={y + 6} fontFamily="Sora, sans-serif" fontWeight="700" fontSize="16" fill="#262B3D" stroke="#F5EBDD" strokeWidth="4" paintOrder="stroke">
+            {code}
+          </text>
+        ) : null;
+      })}
       <g className="planes" opacity={highlight === undefined ? 1 : 0.21}>
         {aircraft.map((a) => {
           const [x, y] = p(a.lat, a.lon);

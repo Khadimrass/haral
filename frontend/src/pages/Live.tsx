@@ -5,7 +5,7 @@ import { BoneCard, H2, Loading, Problem } from "../components/Layout";
 import { Legend, MapView } from "../components/Map";
 import { MorphLink } from "../components/MorphLink";
 import { api, type EventItem } from "../lib/api";
-import { KIND, date, minutes, num1, summary, time } from "../lib/format";
+import { KIND, minutes, summary, time } from "../lib/format";
 import { t } from "../lib/langue";
 
 const AREA = { lat0: 40.72, lat1: 41.95, lon0: 28.2, lon1: 29.9 };
@@ -13,14 +13,12 @@ const AREA = { lat0: 40.72, lat1: 41.95, lon0: 28.2, lon1: 29.9 };
 export function Live() {
   const live = useQuery({ queryKey: ["live"], queryFn: api.live, refetchInterval: 60_000 });
   const events = useQuery({ queryKey: ["events", 24], queryFn: () => api.events(24), refetchInterval: 5 * 60_000 });
-  const stats = useQuery({ queryKey: ["stats", 1], queryFn: () => api.stats(1), refetchInterval: 5 * 60_000 });
   const health = useQuery({ queryKey: ["health"], queryFn: api.health, staleTime: 5 * 60_000 });
   const [pointed, setPointed] = useState<number>();
   const list = events.data ?? [];
-  const today = stats.data?.today;
 
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-8.5 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
+    <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-col gap-8.5 px-5.25 pt-8.5 pb-13.75 lg:px-13.75 md:pt-8.5">
       <div className="flex flex-wrap items-end gap-x-8.5 gap-y-3.25">
         <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-2">
           <p className="m-0 font-mono text-[13px] text-slate">
@@ -34,6 +32,8 @@ export function Live() {
       </div>
 
       <Featured events={list} pending={events.isPending} />
+
+      <Figures events={events.data} error={events.isError} />
 
       <div className="flex flex-wrap items-center justify-between gap-x-8.5 gap-y-2">
         <H2>{t("Le ciel d'Istanbul en ce moment", "The sky over Istanbul right now")}</H2>
@@ -52,7 +52,7 @@ export function Live() {
           {live.isError && <p className="m-0 bg-white px-5.25 py-2 text-[14px] text-slate">{t("Positions en direct indisponibles :", "Live positions unavailable:")} {(live.error as Error).message}</p>}
         </section>
         <section aria-labelledby="ev" className="flex flex-col gap-3.25">
-          <H2 id="ev">{t("Dernières 24 heures", "Last 24 hours")}</H2>
+          <h3 id="ev" className="sr-only">{t("Événements des dernières 24 heures", "Events of the last 24 hours")}</h3>
           {events.isPending && (
             <Loading text={t("Chargement des événements…", "Loading events…")}>
               {[0, 1, 2, 3].map((i) => (
@@ -73,21 +73,35 @@ export function Live() {
           {list.length > 8 && <p className="m-0 text-[14px] text-slate">{t(`Et ${list.length - 8} autres, sur la carte.`, `And ${list.length - 8} more, on the map.`)}</p>}
         </section>
       </div>
-
-      <section aria-label={t("Aujourd'hui", "Today")} className="grid grid-cols-2 gap-3.25 md:grid-cols-4 md:gap-3.25">
-        <Stat big={today ? String(today.events.IST) : undefined} small={t("attentes et tours aujourd'hui à IST", "holds and orbits today at IST")} />
-        <Stat big={today ? String(today.events.SAW) : undefined} small={t("attentes et tours aujourd'hui à SAW", "holds and orbits today at SAW")} />
-        <Stat big={today ? `${num1(today.lost_minutes)} min` : undefined} small={t("passées en boucle ou en remise des gaz", "spent in loops or go-arounds")} />
-        <Stat big={today ? (today.busiest_hour != null ? t(`${today.busiest_hour} h`, `${today.busiest_hour}:00`) : t("aucune", "none")) : undefined} small={t("heure avec le plus d'attentes", "hour with the most holds")} />
-      </section>
-      {stats.data && <p className="m-0 -mt-3.25 text-[13px] text-slate">{t(`Journée du ${date(`${stats.data.today.date}T12:00:00Z`)}, heure de Turquie.`, `Day of ${date(`${stats.data.today.date}T12:00:00Z`)}, Turkish time.`)}</p>}
     </main>
+  );
+}
+
+/** Le bilan des 24 dernières heures, tiré de la même liste que la carte : jamais vide à minuit. */
+function Figures({ events, error }: { events?: EventItem[]; error: boolean }) {
+  if (error) return null;
+  const around = events?.filter((e) => e.kind === "remise_des_gaz") ?? [];
+  const held = (events?.length ?? 0) - around.length;
+  const at = (ap: string) => around.filter((e) => e.airport === ap).length;
+  const longest = events?.length ? events.reduce((a, b) => (b.minutes > a.minutes ? b : a)) : undefined;
+  const ready = events !== undefined;
+  const where = around.length ? t(`, ${at("IST")} à IST et ${at("SAW")} à SAW`, `, ${at("IST")} at IST and ${at("SAW")} at SAW`) : "";
+  return (
+    <section aria-labelledby="chiffres" className="flex flex-col gap-3.25">
+      <H2 id="chiffres">{t("Dernières 24 heures en chiffres", "The last 24 hours in figures")}</H2>
+      <div className="grid grid-cols-2 gap-3.25 lg:grid-cols-4">
+        <Stat big={ready ? String(around.length) : undefined} small={(around.length === 1 ? t("remise des gaz", "go-around") : t("remises des gaz", "go-arounds")) + where} />
+        <Stat big={ready ? String(held) : undefined} small={held > 1 ? t("attentes ou tours supplémentaires", "holds or extra orbits") : t("attente ou tour supplémentaire", held === 1 ? "hold or extra orbit" : "holds or extra orbits")} />
+        <Stat big={ready ? `${Math.round((events ?? []).reduce((n, e) => n + e.minutes, 0))} min` : undefined} small={t("passées en boucle ou en remise des gaz", "spent in loops or go-arounds")} />
+        <Stat big={ready ? (longest ? minutes(longest.minutes) : t("aucune", "none")) : undefined} small={longest ? t(`la plus longue, ${longest.callsign || "vol sans indicatif"} vers ${longest.airport}`, `the longest, ${longest.callsign || "flight with no callsign"} to ${longest.airport}`) : t("attente, tour ou remise des gaz", "hold, orbit or go-around")} />
+      </div>
+    </section>
   );
 }
 
 function Stat({ big, small }: { big?: string; small: string }) {
   return (
-    <div className="flex flex-col gap-1.25 rounded-2xl border border-rule bg-white px-5.25 py-3.25 md:px-5.25">
+    <div className="flex flex-col gap-1.25 rounded-2xl border border-rule bg-white px-5.25 py-3.25">
       {big === undefined ? <span className="bone" style={{ width: 55, height: 34 }} /> : <span className="font-display text-[26px] leading-[34px] font-semibold md:text-[32px]">{big}</span>}
       <span className="text-[14px] text-slate md:text-[15px]">{small}</span>
     </div>

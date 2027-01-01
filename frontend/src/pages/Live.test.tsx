@@ -28,11 +28,10 @@ const EVENT = {
 function reply(url: string) {
   if (url.startsWith("/api/live")) return { time: "2026-12-11T22:45:51Z", aircraft: [{ icao24: "abc", callsign: "PGT582", lat: 40.873, lon: 29.237, alt: 785, heading: 245, speed: 80 }] };
   if (url.startsWith("/api/events")) return [EVENT];
-  if (url.startsWith("/api/stats")) return { today: { date: "2026-12-12", events: { IST: 1, SAW: 0 }, go_arounds: 0, lost_minutes: 19.4, busiest_hour: 23 } };
   return { ok: true, opensky: "client API", database: true };
 }
 
-it("affiche les événements et le bilan du jour", async () => {
+it("affiche les événements et le bilan des 24 dernières heures", async () => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(reply(url)), { headers: { "Content-Type": "application/json" } })));
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -44,7 +43,10 @@ it("affiche les événements et le bilan du jour", async () => {
   const link = await screen.findByRole("link", { name: /THY321/ });
   expect(link).toHaveAttribute("href", "/evenement/7");
   expect(link).toHaveTextContent("2 tours complets vers la gauche");
-  expect(await screen.findByText("19,4 min")).toBeInTheDocument();
+  const figures = screen.getByRole("region", { name: "Dernières 24 heures en chiffres" });
+  expect(figures).toHaveTextContent("0remises des gaz");
+  expect(figures).toHaveTextContent("1attente ou tour supplémentaire");
+  expect(figures).toHaveTextContent("19 minla plus longue, THY321 vers IST");
   expect(screen.getByRole("img", { name: /1 avions en vol et 1 événements/ })).toBeInTheDocument();
   vi.unstubAllGlobals();
 });
