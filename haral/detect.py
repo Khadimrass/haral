@@ -13,8 +13,15 @@ Les règles, volontairement simples et lisibles :
   de la piste, puis remonte d'au moins 400 m avant de se poser. Les virages qui suivent
   (le circuit pour revenir) ne comptent pas comme des boucles.
 
-Les altitudes passent d'abord par un filtre médian sur trois points : OpenSky renvoie
-parfois une altitude isolée aberrante (1 250 m, 3 080 m, 1 250 m).
+OpenSky renvoie parfois des altitudes fausses, isolées (1 250 m, 3 080 m, 1 250 m) ou répétées
+sur plusieurs relevés (838 m, 10 973 m, 10 973 m, 373 m). Elles sont écartées en deux temps :
+
+1. Seule la plus longue suite d'altitudes qu'un avion peut vraiment enchaîner est gardée
+   (30 m/s au plus en montée ou en descente) ; les autres sont interpolées.
+2. Un filtre médian sur trois points lisse ce qui reste.
+
+Une remise des gaz doit aussi être confirmée par deux positions hautes, prises en vol : un avion
+qui roule sur la piste avec une altitude périmée n'en est pas une.
 """
 
 from __future__ import annotations
@@ -31,6 +38,10 @@ MIN_STEP_KM = 0.4  # pas minimal entre deux positions pour calculer un cap
 GO_AROUND_KM = 20
 GO_AROUND_LOW_AGL_M = 800
 GO_AROUND_CLIMB_M = 400
+GO_AROUND_CONFIRM = 2  # positions hautes nécessaires pour confirmer la remontée
+FLYING_MS = 40  # en dessous, entre deux positions, l'avion roule : aucun avion de ligne ne vole si lentement
+CLIMB_MAX_MS = 30  # vitesse verticale maximale crédible, environ 5 900 pieds par minute
+ALT_SLACK_M = 100  # marge pour l'arrondi des altitudes et des heures
 LANDED_KM = 6  # posé à moins de 6 km du point de référence de l'aéroport
 # Perdu de vue en descente, bas, près de l'aéroport et en se dirigeant vers lui : compté comme posé.
 # Les récepteurs d'OpenSky voient mal les derniers centaines de mètres, surtout autour de SAW.
@@ -103,9 +114,43 @@ class Flight:
         return round(sum(e.minutes for e in self.events), 1)
 
 
+def drop_impossible(points: list[Point]) -> list[float | None]:
+    """Remplace les altitudes qu'un avion ne peut pas atteindre ; garde None quand l'altitude manque.
+
+    On garde la plus longue suite d'altitudes compatibles entre elles, puis on interpole les autres
+    (ou on prolonge la dernière altitude crédible, au début et à la fin de la trace).
+    """
+    known = [i for i, p in enumerate(points) if p.alt is not None]
+    length: dict[int, int] = {}
+    before: dict[int, int | None] = {}
+    for n, i in enumerate(known):
+        length[i], before[i] = 1, None
+        for j in known[:n]:
+            reach = CLIMB_MAX_MS * (points[i].t - points[j].t) + ALT_SLACK_M
+            if length[j] + 1 > length[i] and abs(points[i].alt - points[j].alt) <= reach:
+                length[i], before[i] = length[j] + 1, j
+    kept: list[int] = []
+    i = max(known, key=lambda k: length[k], default=None)
+    while i is not None:
+        kept.append(i)
+        i = before[i]
+    kept.reverse()
+
+    out: list[float | None] = [None] * len(points)
+    for i in known:
+        left = next((k for k in reversed(kept) if k <= i), None)
+        right = next((k for k in kept if k >= i), None)
+        if left is None or right is None or left == right:
+            out[i] = points[left if left is not None else right].alt
+        else:
+            share = (points[i].t - points[left].t) / (points[right].t - points[left].t)
+            out[i] = points[left].alt + share * (points[right].alt - points[left].alt)
+    return out
+
+
 def smooth_altitudes(points: list[Point]) -> list[float | None]:
-    """Filtre médian sur trois points ; garde None quand l'altitude manque."""
-    alts = [p.alt for p in points]
+    """Altitudes crédibles, puis filtre médian sur trois points ; garde None quand l'altitude manque."""
+    alts = drop_impossible(points)
     out: list[float | None] = []
     for i, a in enumerate(alts):
         if a is None:
@@ -141,15 +186,23 @@ def arrival(points: list[Point]) -> tuple[Airport, int] | None:
     return ap, last.t
 
 
+def flying(a: Point, b: Point) -> bool:
+    """Vrai si l'avion s'est déplacé de a à b à une vitesse de vol."""
+    return b.t > a.t and km(a.lat, a.lon, b.lat, b.lon) * 1000 / (b.t - a.t) >= FLYING_MS
+
+
 def go_around(points: list[Point], alts: list[float | None], ap: Airport) -> Event | None:
     low_i = None
+    high = 0  # positions hautes vues depuis le point le plus bas
     for i, (p, a) in enumerate(zip(points, alts, strict=True)):
         if p.ground or a is None:
             continue
         near = km(p.lat, p.lon, ap.lat, ap.lon) <= GO_AROUND_KM
         if near and a - ap.elevation_m <= GO_AROUND_LOW_AGL_M and (low_i is None or a < alts[low_i]):
-            low_i = i
-        if low_i is not None and a - alts[low_i] >= GO_AROUND_CLIMB_M:
+            low_i, high = i, 0
+        if low_i is not None and a - alts[low_i] >= GO_AROUND_CLIMB_M and flying(points[i - 1], p):
+            high += 1
+        if high >= GO_AROUND_CONFIRM:
             low = points[low_i]
             return Event(
                 "remise_des_gaz", start=low.t, end=points[-1].t, alt_min=round(alts[low_i]), alt_max=None, lat=low.lat, lon=low.lon

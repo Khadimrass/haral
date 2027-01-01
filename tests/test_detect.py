@@ -1,6 +1,9 @@
-from conftest import T0, real_track
+import json
 
-from haral.detect import Point, Track, analyse, smooth_altitudes
+import pytest
+from conftest import FIX, T0, real_track
+
+from haral.detect import Point, Track, analyse, drop_impossible, smooth_altitudes
 from haral.geo import AIRPORTS, landing_runway
 
 
@@ -89,3 +92,33 @@ def test_low_and_descending_but_heading_away_is_ignored():
     for i in range(30):
         t.add(Point(T0 + 20 * i, 40.85 - 0.004 * i, 29.35 + 0.006 * i, 2500 - 50 * i))
     assert analyse(t) is None
+
+
+FALSE_GO_AROUNDS = json.loads((FIX / "fausses_remises_2026-12.json").read_text())["flights"]
+
+
+@pytest.mark.parametrize("callsign", FALSE_GO_AROUNDS)
+def test_absurd_altitude_near_the_runway_is_not_a_go_around(callsign):
+    # Ces six vols se sont posés du premier coup : seule l'altitude reçue « remontait ».
+    d = FALSE_GO_AROUNDS[callsign]
+    ap = AIRPORTS[d["airport"]]
+    t = Track("4b0000", callsign, [Point(*p) for p in d["track"]])
+    t.add(Point(d["landed"], ap.lat, ap.lon, None, True))
+    f = analyse(t)
+    assert f.airport == d["airport"] and f.events == []
+    assert max(p[3] for p in f.track) < 2000  # le profil d'altitude affiché ne montre plus le pic
+
+
+def test_repeated_absurd_altitude_is_interpolated():
+    pts = [Point(30 * i, 0, 0, a) for i, a in enumerate([900, 840, 10973, 10973, 540, 440])]
+    assert drop_impossible(pts) == [900, 840, 740, 640, 540, 440]
+
+
+def test_absurd_altitudes_at_both_ends():
+    pts = [Point(30 * i, 0, 0, a) for i, a in enumerate([9000, None, 800, 700, 600, 9876])]
+    assert drop_impossible(pts) == [800, None, 800, 700, 600, 600]
+
+
+def test_steep_but_possible_climb_is_kept():
+    alts = [300, 250, 700, 1150, 1500]  # 15 m/s, une vraie remise des gaz
+    assert drop_impossible([Point(30 * i, 0, 0, a) for i, a in enumerate(alts)]) == alts
