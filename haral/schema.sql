@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS events (
     lat        double precision,
     lon        double precision
 );
+-- Événement écarté par une relecture (haral/review.py) : gardé en base, plus montré ni compté.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS rejected_at timestamptz;
 CREATE INDEX IF NOT EXISTS events_start ON events (start_at);
 
 CREATE TABLE IF NOT EXISTS metar (

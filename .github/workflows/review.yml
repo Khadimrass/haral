@@ -1,0 +1,33 @@
+name: Relecture
+
+# À lancer à la main après un changement des règles : relit les remises des gaz enregistrées
+# et écarte celles qui ne sont plus confirmées. Rien n'est supprimé (voir haral/review.py).
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Nombre de jours à relire"
+        default: "45"
+      dry_run:
+        description: "Essai : liste sans rien écrire"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DAYS: ${{ inputs.days }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python -m haral.review --days "$DAYS" $DRY

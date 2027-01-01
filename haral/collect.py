@@ -16,7 +16,7 @@ from collections.abc import Callable
 
 import httpx
 
-from . import db, metar
+from . import db, metar, review
 from .detect import Point, Track, analyse
 from .geo import BBOX
 from .opensky import OpenSky, RateLimited
@@ -96,6 +96,7 @@ class Collector:
         conn = self.connect()
         try:
             db.migrate(conn)
+            review.review(conn, days=2)  # au cas où le passage précédent tournait avec d'anciennes règles
             row = db.load_state(conn)
         finally:
             conn.close()
