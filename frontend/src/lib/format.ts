@@ -7,6 +7,8 @@ const TZ = "Europe/Istanbul";
 const formats = (l: string) => ({
   hm: new Intl.DateTimeFormat(l, { timeZone: TZ, hour: "2-digit", minute: "2-digit" }),
   dayLong: new Intl.DateTimeFormat(l, { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }),
+  dayMonth: new Intl.DateTimeFormat(l, { timeZone: TZ, day: "numeric", month: "long" }),
+  dayAbbr: new Intl.DateTimeFormat(l, { timeZone: TZ, day: "numeric", month: "short" }),
   dayShort: new Intl.DateTimeFormat(l, { timeZone: TZ, day: "2-digit", month: "2-digit" }),
   nf: new Intl.NumberFormat(l, { maximumFractionDigits: 0 }),
   nf1: new Intl.NumberFormat(l, { maximumFractionDigits: 1 }),
@@ -16,6 +18,9 @@ const [FR, EN] = [formats("fr-FR"), formats("en-GB")];
 /** Heure de Turquie, « 23:33 ». */
 export const time = (iso: string | number) => t(FR, EN).hm.format(typeof iso === "number" ? new Date(iso * 1000) : new Date(iso));
 export const date = (iso: string) => t(FR, EN).dayLong.format(new Date(iso));
+/** Un jour de la base (« 2026-12-28 ») : « 28 décembre », ou « 28 déc. ». */
+export const dayMonth = (day: string) => t(FR, EN).dayMonth.format(new Date(`${day}T12:00:00Z`));
+export const dayAbbr = (day: string) => t(FR, EN).dayAbbr.format(new Date(`${day}T12:00:00Z`));
 export const shortDate = (iso: string) => t(FR, EN).dayShort.format(new Date(iso));
 export const num = (n: number) => t(FR, EN).nf.format(n);
 export const num1 = (n: number) => t(FR, EN).nf1.format(n);
@@ -50,7 +55,7 @@ export function minutes(m: number): string {
 
 type Facts = { kind: Kind; loops: number; direction: string | null; alt_min: number | null; alt_max: number | null };
 function summaryEn(e: Facts): string {
-  if (e.kind === "remise_des_gaz") return `Climbs back from ${e.alt_min != null ? `${num(e.alt_min)} m` : "the approach"} and sets up for another one.`;
+  if (e.kind === "remise_des_gaz") return `Climbs back from ${e.alt_min != null ? `${num(e.alt_min)} m` : "the approach"} and sets up for another approach.`;
   const loops = e.loops === 1 ? "One full loop" : `${e.loops} full loops`;
   const alt = e.alt_min != null && e.alt_max != null ? (Math.abs(e.alt_max - e.alt_min) < 150 ? `, at ${num(e.alt_min)} m` : `, between ${num(e.alt_min)} and ${num(e.alt_max)} m`) : "";
   return `${loops}${e.direction ? ` to the ${side(e.direction)}` : ""}${alt}.`;

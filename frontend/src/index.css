@@ -26,6 +26,9 @@
   --color-turn: #427de1;
   --color-turn-dark: #2f66c4;
   --color-goaround: #6b4fa8;
+  /* Les aéroports : jamais les couleurs des événements */
+  --color-ist: #2e3347;
+  --color-saw: #1c7f7b;
   --color-sea: #d3e4f7;
   --color-land: #f5ebdd;
 }

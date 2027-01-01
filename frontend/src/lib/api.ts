@@ -76,6 +76,7 @@ export type Stats = {
   arrivals: number;
   events_by_kind: Record<Kind, number>;
   by_hour: Record<"IST" | "SAW", number[]>;
+  peak: { hour: number; total: number; airport: "IST" | "SAW"; count: number; days: { date: string; count: number }[] } | null;
   days_list: { date: string; lost_minutes: Record<"IST" | "SAW", number>; arrivals: Record<"IST" | "SAW", number> }[];
   correlations: Correlation[];
   hours_observed: number;
