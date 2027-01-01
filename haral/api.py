@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import statistics
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -130,7 +130,7 @@ def events(hours: int = Query(24, ge=1, le=24 * 31), kind: str | None = None, ai
         rows = query(
             f"""SELECT e.*, {"f.track" if with_tracks else "NULL AS track"}, f.runway, f.landed_at
                 FROM events e JOIN flights f ON f.id = e.flight_id
-                WHERE e.start_at >= now() - make_interval(hours => %(h)s)
+                WHERE e.start_at >= now() - make_interval(hours => %(h)s) AND e.rejected_at IS NULL
                   AND (%(k)s::text IS NULL OR e.kind = %(k)s) AND (%(a)s::text IS NULL OR e.airport = %(a)s)
                 ORDER BY e.start_at DESC LIMIT 200""",
             {"h": hours, "k": kind, "a": airport},
@@ -143,13 +143,16 @@ def events(hours: int = Query(24, ge=1, le=24 * 31), kind: str | None = None, ai
 @app.get("/api/events/{event_id}")
 def event(event_id: int):
     rows = query(
-        """SELECT e.*, f.track, f.runway, f.landed_at, f.icao24, f.lost_minutes FROM events e JOIN flights f ON f.id = e.flight_id WHERE e.id = %s""",
+        """SELECT e.*, f.track, f.runway, f.landed_at, f.icao24, f.lost_minutes FROM events e JOIN flights f ON f.id = e.flight_id
+           WHERE e.id = %s AND e.rejected_at IS NULL""",
         (event_id,),
     )
     if not rows:
         raise HTTPException(404, "Événement inconnu")
     r = rows[0]
-    others = query("SELECT * FROM events WHERE flight_id = %s AND id <> %s ORDER BY start_at", (r["flight_id"], event_id))
+    others = query(
+        "SELECT * FROM events WHERE flight_id = %s AND id <> %s AND rejected_at IS NULL ORDER BY start_at", (r["flight_id"], event_id)
+    )
     weather = query(
         """SELECT * FROM metar WHERE airport = %s AND obs_time BETWEEN %s - interval '45 minutes' AND %s + interval '15 minutes'
            ORDER BY obs_time DESC LIMIT 1""",
@@ -203,12 +206,33 @@ def correlations(hours: list[dict]) -> list[dict]:
     return out
 
 
+def peak(evs: list[dict]) -> dict | None:
+    """L'heure avec le plus d'attentes, et les jours d'où elles viennent à l'aéroport le plus touché.
+
+    None si aucune heure ne se détache : rien sur la période, ou plusieurs heures à égalité.
+    """
+    held = [(e["airport"], e["start_at"].astimezone(IST_TZ)) for e in evs if e["kind"] in ("attente", "tour")]
+    ranking = Counter(t.hour for _, t in held).most_common(2)
+    if not ranking or (len(ranking) > 1 and ranking[0][1] == ranking[1][1]):
+        return None
+    hour, total = ranking[0]
+    airport, count = Counter(ap for ap, t in held if t.hour == hour).most_common(1)[0]
+    days = Counter(t.date().isoformat() for ap, t in held if t.hour == hour and ap == airport)
+    return {
+        "hour": hour,
+        "total": total,
+        "airport": airport,
+        "count": count,
+        "days": [{"date": d, "count": n} for d, n in sorted(days.items(), key=lambda x: (-x[1], x[0]))],
+    }
+
+
 @app.get("/api/stats")
 def stats(days: int = Query(7, ge=1, le=90)):
     def run():
         since = datetime.now(UTC) - timedelta(days=days)
         flights = query("SELECT airport, landed_at, lost_minutes FROM flights WHERE landed_at >= %s", (since,))
-        evs = query("SELECT * FROM events WHERE start_at >= %s ORDER BY minutes DESC", (since,))
+        evs = query("SELECT * FROM events WHERE start_at >= %s AND rejected_at IS NULL ORDER BY minutes DESC", (since,))
         metars = query("SELECT * FROM metar WHERE obs_time >= %s ORDER BY obs_time", (since,))
 
         by_hour = {ap: [0] * 24 for ap in AIRPORTS}
@@ -255,6 +279,7 @@ def stats(days: int = Query(7, ge=1, le=90)):
             "arrivals": len(flights),
             "events_by_kind": by_kind,
             "by_hour": by_hour,
+            "peak": peak(evs),
             "days_list": [
                 {"date": d, "lost_minutes": {k: round(v, 1) for k, v in lost_by_day[d].items()}, "arrivals": arrivals_by_day[d]}
                 for d in sorted(lost_by_day)

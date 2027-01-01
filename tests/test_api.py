@@ -1,11 +1,12 @@
+import json
 from datetime import UTC, datetime
 
 import pytest
-from conftest import real_track
+from conftest import FIX, real_track
 from fastapi.testclient import TestClient
 
-from haral import api, db
-from haral.detect import analyse
+from haral import api, db, review
+from haral.detect import Event, Flight, analyse
 
 
 @pytest.fixture
@@ -83,3 +84,44 @@ def test_live_uses_cache(monkeypatch):
 def test_health_without_database(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     assert TestClient(api.app).get("/api/health").json()["database"] is False
+
+
+def test_review_sets_aside_a_false_go_around(client, pg_url):
+    d = json.loads((FIX / "fausses_remises_2026-12.json").read_text())["flights"]["RJA165"]
+    now = int(datetime.now(UTC).timestamp()) - 1800
+    track = [[p[0] - d["landed"] + now, *p[1:]] for p in d["track"]]
+    e = Event("remise_des_gaz", start=track[9][0], end=now, alt_min=838, lat=41.45, lon=28.7)
+    with db.connect(pg_url) as conn:
+        db.save_flight(conn, Flight("740000", "RJA165", "IST", now, "16R", [e], track))
+        assert [r["callsign"] for r in review.review(conn, dry_run=True)] == ["RJA165"]
+        assert len(client.get("/api/events?hours=12").json()) == 4  # un essai n'écrit rien
+        api._cache.clear()
+        wrong = review.review(conn)
+        assert review.review(conn) == []  # la vraie remise des gaz (THY5EK) reste
+        flight = conn.execute("SELECT lost_minutes FROM flights WHERE callsign = 'RJA165'").fetchone()
+        kept = conn.execute("SELECT rejected_at FROM events WHERE id = %s", (wrong[0]["id"],)).fetchone()
+    assert flight["lost_minutes"] == 0 and kept["rejected_at"] is not None
+    assert sorted(x["callsign"] for x in client.get("/api/events?hours=12").json()) == ["THY321", "THY5EK", "THY5UJ"]
+    assert client.get(f"/api/events/{wrong[0]['id']}").status_code == 404
+    assert client.get("/api/stats?days=7").json()["events_by_kind"]["remise_des_gaz"] == 1
+
+
+def held(airport: str, day: int, hour: int, kind: str = "tour") -> dict:
+    return {"kind": kind, "airport": airport, "start_at": datetime(2026, 12, day, hour, 20, tzinfo=api.IST_TZ).astimezone(UTC)}
+
+
+def test_peak_names_the_days_behind_it():
+    evs = [held("IST", 28, 23)] * 3 + [held("IST", 27, 23), held("SAW", 28, 23), held("IST", 28, 17)]
+    evs.append(held("IST", 29, 23, "remise_des_gaz"))  # ne compte pas
+    assert api.peak(evs) == {
+        "hour": 23,
+        "total": 5,
+        "airport": "IST",
+        "count": 4,
+        "days": [{"date": "2026-12-28", "count": 3}, {"date": "2026-12-27", "count": 1}],
+    }
+
+
+def test_no_peak_when_hours_are_tied():
+    assert api.peak([]) is None
+    assert api.peak([held("IST", 28, 23), held("SAW", 28, 9)]) is None

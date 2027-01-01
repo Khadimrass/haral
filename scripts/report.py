@@ -26,7 +26,7 @@ with db.connect() as conn:
         print("  ", r["h"].strftime("%d/%m %H:00 UTC"), "#" * r["n"], r["n"])
     rows = conn.execute(
         """SELECT e.*, f.runway, f.track, f.landed_at FROM events e JOIN flights f ON f.id = e.flight_id
-           WHERE e.start_at > now() - make_interval(hours => %s) ORDER BY e.start_at""",
+           WHERE e.rejected_at IS NULL AND e.start_at > now() - make_interval(hours => %s) ORDER BY e.start_at""",
         (hours,),
     ).fetchall()
     print(f"\n{len(rows)} événements")
