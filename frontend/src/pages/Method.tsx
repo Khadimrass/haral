@@ -8,7 +8,7 @@ export default function Method() {
   const h = useQuery({ queryKey: ["health"], queryFn: api.health });
   const c = h.data?.collector;
   return (
-    <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-8.5">
+    <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-col gap-5.25 px-5.25 pt-8.5 pb-13.75 lg:px-13.75 md:pt-8.5">
       <h1 className="m-0 font-display text-[30px] font-semibold tracking-[-0.02em] md:text-[40px]">{t("Méthode et sources", "Method and sources")}</h1>
       <Card>
         <H2>{t("La collecte", "Data collection")}</H2>
@@ -33,7 +33,7 @@ export default function Method() {
           <li>
             <strong>{t("Remise des gaz :", "Go-around:")}</strong> {t("à moins de 20 km de l'aéroport, l'avion descend sous 800 m au-dessus de la piste, puis remonte d'au moins 400 m avant de se poser. Le circuit qui suit ne compte pas comme une boucle.", "within 20 km of the airport, the aircraft goes below 800 m above the runway, then climbs by at least 400 m before landing. The circuit that follows does not count as a loop.")}
           </li>
-          <li>{t("Les altitudes passent par un filtre médian sur trois points : OpenSky renvoie parfois une altitude isolée aberrante.", "Altitudes go through a three-point median filter: OpenSky sometimes returns a single absurd altitude.")}</li>
+          <li>{t("OpenSky renvoie parfois des altitudes fausses. Celles qu'un avion ne peut pas atteindre (plus de 30 m/s en montée ou en descente) sont écartées, puis un filtre médian sur trois points lisse le reste. Une remise des gaz doit être confirmée par deux positions hautes, prises en vol.", "OpenSky sometimes returns wrong altitudes. Those an aircraft cannot reach (more than 30 m/s up or down) are dropped, then a three-point median filter smooths the rest. A go-around must be confirmed by two high positions, taken in flight.")}</li>
           <li>{t("La piste d'atterrissage est déduite de la dernière position et du cap.", "The landing runway is inferred from the last position and heading.")}</li>
         </ul>
       </Card>

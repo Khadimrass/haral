@@ -30,9 +30,11 @@ Screenshots of the live site on 23 December 2026, after the first night of data 
 | Extra orbit | A single loop |
 | Go-around | Within 20 km of the airport, a descent below 800 m above the runway, then a climb of at least 400 m before landing. The circuit that follows does not count as a loop |
 
-Altitudes go through a three-point median filter (OpenSky sometimes returns a single absurd altitude). Only flights landing at IST or SAW are kept.
+OpenSky sometimes returns wrong altitudes. Those an aircraft cannot reach (more than 30 m/s up or down) are dropped, then a three-point median filter smooths the rest. A go-around must be confirmed by two high positions, taken in flight. Only flights landing at IST or SAW are kept.
 
-The tests replay three real arrivals recorded on the night of 11 to 12 December 2026: THY321 (two loops, a hold), THY5UJ (one orbit), THY5EK (a go-around).
+After a rule change, the `Relecture` workflow (`haral/review.py`) goes back over the recorded go-arounds and sets aside those that no longer hold, without deleting anything.
+
+The tests also replay six real landings whose received altitude "climbed" by mistake, and three real arrivals recorded on the night of 11 to 12 December 2026: THY321 (two loops, a hold), THY5UJ (one orbit), THY5EK (a go-around).
 
 ## Architecture
 

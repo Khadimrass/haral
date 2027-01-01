@@ -30,9 +30,11 @@ Captures du site en ligne le 23 décembre 2026, après la première nuit de coll
 | Tour supplémentaire | Une seule boucle |
 | Remise des gaz | À moins de 20 km de l'aéroport, descente sous 800 m au-dessus de la piste, puis remontée d'au moins 400 m avant l'atterrissage. Le circuit qui suit ne compte pas comme une boucle |
 
-Les altitudes passent par un filtre médian sur trois points (OpenSky renvoie parfois une altitude isolée aberrante). Seuls les vols qui se posent à IST ou SAW sont gardés.
+OpenSky renvoie parfois des altitudes fausses. Celles qu'un avion ne peut pas atteindre (plus de 30 m/s en montée ou en descente) sont écartées, puis un filtre médian sur trois points lisse le reste. Une remise des gaz doit être confirmée par deux positions hautes, prises en vol. Seuls les vols qui se posent à IST ou SAW sont gardés.
 
-Les tests rejouent trois arrivées réelles relevées la nuit du 11 au 12 décembre 2026 : THY321 (deux boucles, attente), THY5UJ (un tour), THY5EK (remise des gaz).
+Après un changement des règles, le workflow `Relecture` (`haral/review.py`) relit les remises des gaz déjà enregistrées et écarte celles qui ne tiennent plus, sans rien supprimer.
+
+Les tests rejouent aussi six atterrissages réels dont l'altitude reçue « remontait » par erreur, et trois arrivées réelles relevées la nuit du 11 au 12 décembre 2026 : THY321 (deux boucles, attente), THY5UJ (un tour), THY5EK (remise des gaz).
 
 ## Architecture
 
